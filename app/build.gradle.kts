@@ -1,3 +1,4 @@
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,7 +24,8 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-Kotlin
+}
+
 dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }
