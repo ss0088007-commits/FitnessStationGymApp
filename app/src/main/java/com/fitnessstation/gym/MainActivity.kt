@@ -76,10 +76,11 @@ class MainActivity : Activity() {
             this.hint = hint
             setTextColor(white)
             setHintTextColor(Color.LTGRAY)
-            inputType = if (number)
+            inputType = if (number) {
                 InputType.TYPE_CLASS_NUMBER
-            else
+            } else {
                 InputType.TYPE_CLASS_TEXT
+            }
             root.addView(this)
         }
     }
@@ -122,10 +123,47 @@ class MainActivity : Activity() {
         }
     }
 
-    
+    // Hidden Owner Login: title par 5 taps
+    private fun loginScreen() {
+        showScreen("")
+
+        val heading = title(
+            "FITNESS STATION GYM\nUNLEASH YOUR BEAST"
+        )
+        root.addView(heading)
+
+        var tapCount = 0
+
+        heading.setOnClickListener {
+            tapCount++
+
+            if (tapCount >= 5) {
+                tapCount = 0
+                ownerLoginScreen()
+            }
+        }
 
         button("MEMBER LOGIN") {
             memberLogin()
+        }
+    }
+
+    private fun ownerLoginScreen() {
+        showScreen("OWNER LOGIN")
+
+        val pin = field("Enter Owner PIN", true)
+
+        button("LOGIN") {
+            if (hash(pin.text.toString()) ==
+                prefs.getString("owner_pin", "")) {
+                ownerDashboard()
+            } else {
+                msg("Wrong PIN")
+            }
+        }
+
+        button("BACK") {
+            loginScreen()
         }
     }
 
@@ -144,60 +182,7 @@ class MainActivity : Activity() {
         button("LOGOUT") {
             loginScreen()
         }
-    }private fun loginScreen() {
-    showScreen("")
-
-    val heading = title("FITNESS STATION GYM\nUNLEASH YOUR BEAST")
-    root.addView(heading)
-
-    var tapCount = 0
-
-    heading.setOnClickListener {
-        tapCount++
-        if (tapCount >= 5) {
-            tapCount = 0
-            ownerLoginScreen()
-        }
     }
-
-    button("MEMBER LOGIN") {
-        memberLogin()
-    }
-}private fun ownerLoginScreen() {
-    showScreen("OWNER LOGIN")
-
-    val pin = field("Enter Owner PIN", true)
-
-    button("LOGIN") {
-        if (hash(pin.text.toString()) ==
-            prefs.getString("owner_pin", "")) {
-            ownerDashboard()
-        } else {
-            msg("Wrong PIN")
-        }
-    }
-
-    button("BACK") {
-        loginScreen()
-    }
-    
-} LOGIN")
-
-    val pin = field("Enter Owner PIN", true)
-
-    button("LOGIN") {
-        if (hash(pin.text.toString()) ==
-            prefs.getString("owner_pin", "")) {
-            ownerDashboard()
-        } else {
-            msg("Wrong PIN")
-        }
-    }
-
-    button("BACK") {
-        loginScreen()
-    }
-}
 
     private fun addMember() {
         showScreen("ADD NEW MEMBER")
@@ -357,7 +342,6 @@ class MainActivity : Activity() {
 
             scanner.startScan()
                 .addOnSuccessListener { barcode ->
-
                     if (barcode.rawValue == GYM_QR) {
                         markQrAttendance()
                     } else {
