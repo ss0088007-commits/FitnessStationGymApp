@@ -122,19 +122,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun loginScreen() {
-        showScreen("FITNESS STATION GYM\nUNLEASH YOUR BEAST")
-
-        val pin = field("Owner PIN", true)
-
-        button("OWNER LOGIN") {
-            if (hash(pin.text.toString()) ==
-                prefs.getString("owner_pin", "")) {
-                ownerDashboard()
-            } else {
-                msg("Wrong PIN")
-            }
-        }
+    
 
         button("MEMBER LOGIN") {
             memberLogin()
@@ -156,7 +144,60 @@ class MainActivity : Activity() {
         button("LOGOUT") {
             loginScreen()
         }
+    }private fun loginScreen() {
+    showScreen("")
+
+    val heading = title("FITNESS STATION GYM\nUNLEASH YOUR BEAST")
+    root.addView(heading)
+
+    var tapCount = 0
+
+    heading.setOnClickListener {
+        tapCount++
+        if (tapCount >= 5) {
+            tapCount = 0
+            ownerLoginScreen()
+        }
     }
+
+    button("MEMBER LOGIN") {
+        memberLogin()
+    }
+}private fun ownerLoginScreen() {
+    showScreen("OWNER LOGIN")
+
+    val pin = field("Enter Owner PIN", true)
+
+    button("LOGIN") {
+        if (hash(pin.text.toString()) ==
+            prefs.getString("owner_pin", "")) {
+            ownerDashboard()
+        } else {
+            msg("Wrong PIN")
+        }
+    }
+
+    button("BACK") {
+        loginScreen()
+    }
+    
+} LOGIN")
+
+    val pin = field("Enter Owner PIN", true)
+
+    button("LOGIN") {
+        if (hash(pin.text.toString()) ==
+            prefs.getString("owner_pin", "")) {
+            ownerDashboard()
+        } else {
+            msg("Wrong PIN")
+        }
+    }
+
+    button("BACK") {
+        loginScreen()
+    }
+}
 
     private fun addMember() {
         showScreen("ADD NEW MEMBER")
