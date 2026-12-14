@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1025563102988",
+    "project_id": "fitness-station-gym",
+    "storage_bucket": "fitness-station-gym.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1025563102988:android:72b4bf7f3eaa582d86c329",
+        "android_client_info": {
+          "package_name": "com.fitnessstation.gym"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCeViD7rFR3jLR18_o2F3BKbSmdPNs-kfo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
