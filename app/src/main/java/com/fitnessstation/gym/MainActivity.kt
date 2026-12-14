@@ -89,7 +89,10 @@ class MainActivity : Activity() {
 
     private fun showScreen(header: String) {
         root = layout()
-        root.addView(title(header))
+
+        if (header.isNotEmpty()) {
+            root.addView(title(header))
+        }
 
         setContentView(ScrollView(this).apply {
             addView(root)
@@ -125,7 +128,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // HIDDEN OWNER LOGIN: TITLE PAR 5 TAPS
+    // HIDDEN OWNER LOGIN
 
     private fun loginScreen() {
         showScreen("")
@@ -160,6 +163,7 @@ class MainActivity : Activity() {
         button("LOGIN") {
             if (hash(pin.text.toString()) ==
                 prefs.getString("owner_pin", "")) {
+                currentMember = ""
                 ownerDashboard()
             } else {
                 msg("Wrong PIN")
@@ -180,18 +184,35 @@ class MainActivity : Activity() {
         root.addView(title("👑 OWNER DASHBOARD"))
         root.addView(title("UNLEASH YOUR BEAST"))
 
-        button("＋  ADD MEMBER") { addMember() }
-        button("◈  ALL MEMBERS") { memberList() }
-        button("⌕  SEARCH MEMBER") { searchMember() }
-        button("✎  EDIT MEMBER") { editMember() }
-        button("✕  DELETE MEMBER") { deleteMember() }
-        button("⏳  MEMBERSHIP EXPIRY") { expiryMembers() }
+        button("＋ ADD MEMBER") { addMember() }
+        button("◈ ALL MEMBERS") { memberList() }
+        button("⌕ SEARCH MEMBER") { searchMember() }
+        button("✎ EDIT MEMBER") { editMember() }
+        button("✕ DELETE MEMBER") { deleteMember() }
+        button("⏳ MEMBERSHIP EXPIRY") { expiryMembers() }
 
-        button("▣  MANUAL ATTENDANCE") { manualAttendance() }
-        button("◉  ATTENDANCE HISTORY") { history() }
-        button("▦  QR ATTENDANCE INFO") { qrInfo() }
+        button("💎 DIAMOND MANAGEMENT") {
+            diamondManagement()
+        }
+
+        button("🏆 DIAMOND LEADERBOARD") {
+            diamondLeaderboard()
+        }
+
+        button("▣ MANUAL ATTENDANCE") {
+            manualAttendance()
+        }
+
+        button("◉ ATTENDANCE HISTORY") {
+            history()
+        }
+
+        button("▦ QR ATTENDANCE INFO") {
+            qrInfo()
+        }
 
         button("LOGOUT") {
+            currentMember = ""
             loginScreen()
         }
     }
@@ -202,13 +223,26 @@ class MainActivity : Activity() {
         return (prefs.getString("members", "") ?: "")
             .lines()
             .filter { it.isNotBlank() }
-            .map { it.split("|") }
-            .filter { it.size >= 6 }
+            .map { line ->
+                val data = line.split("|").toMutableList()
+
+                while (data.size < 7) {
+                    data.add("0")
+                }
+
+                data
+            }
     }
 
     private fun saveMembers(list: List<List<String>>) {
         val data = list.joinToString("\n") {
-            it.joinToString("|")
+            val row = it.toMutableList()
+
+            while (row.size < 7) {
+                row.add("0")
+            }
+
+            row.joinToString("|")
         }
 
         prefs.edit().putString("members", data).apply()
@@ -260,7 +294,8 @@ class MainActivity : Activity() {
                 n,
                 plan.selectedItem.toString(),
                 fee.text.toString(),
-                status.selectedItem.toString()
+                status.selectedItem.toString(),
+                "0"
             )
 
             saveMembers(members() + listOf(record))
@@ -287,7 +322,8 @@ class MainActivity : Activity() {
             root.addView(
                 title(
                     "${it[2]}\n${it[1]}\n${it[3]}" +
-                    "\nFee: ${it[4]} | ${it[5]}"
+                    "\nFee: ${it[4]} | ${it[5]}" +
+                    "\n💎 Diamonds: ${it[6]}"
                 )
             )
         }
@@ -321,7 +357,8 @@ class MainActivity : Activity() {
                     root.addView(
                         title(
                             "${it[2]}\n${it[1]}\n${it[3]}" +
-                            "\nFee: ${it[4]} | ${it[5]}"
+                            "\nFee: ${it[4]} | ${it[5]}" +
+                            "\n💎 Diamonds: ${it[6]}"
                         )
                     )
                 }
@@ -339,7 +376,10 @@ class MainActivity : Activity() {
         val mobile = field("Member mobile number", true)
 
         button("FIND MEMBER") {
-            val list = members().toMutableList()
+            val list = members().map {
+                it.toMutableList()
+            }.toMutableList()
+
             val number = mobile.text.toString().trim()
 
             val index = list.indexOfFirst {
@@ -399,7 +439,8 @@ class MainActivity : Activity() {
                     updatedName,
                     plan.selectedItem.toString(),
                     fee.text.toString(),
-                    status.selectedItem.toString()
+                    status.selectedItem.toString(),
+                    old[6]
                 )
 
                 saveMembers(list)
@@ -456,7 +497,6 @@ class MainActivity : Activity() {
         showScreen("MEMBERSHIP EXPIRY")
 
         val today = Calendar.getInstance()
-
         val list = members()
 
         if (list.isEmpty()) {
@@ -507,6 +547,122 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // DIAMOND MANAGEMENT - OWNER ONLY
+
+    private fun diamondManagement() {
+        showScreen("💎 DIAMOND MANAGEMENT")
+
+        val mobile = field("Member mobile number", true)
+        val amount = field("Diamond amount", true)
+
+        val action = Spinner(this)
+        action.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            listOf("ADD DIAMONDS", "DEDUCT DIAMONDS")
+        )
+        root.addView(action)
+
+        button("UPDATE DIAMONDS") {
+            val list = members().map {
+                it.toMutableList()
+            }.toMutableList()
+
+            val number = mobile.text.toString().trim()
+            val value = amount.text.toString().toIntOrNull()
+
+            val index = list.indexOfFirst {
+                it[1] == number
+            }
+
+            if (index == -1) {
+                msg("Member nahi mila")
+                return@button
+            }
+
+            if (value == null || value <= 0) {
+                msg("Valid Diamond amount bharo")
+                return@button
+            }
+
+            val oldBalance = list[index][6].toIntOrNull() ?: 0
+
+            if (action.selectedItemPosition == 0) {
+                if (oldBalance > Int.MAX_VALUE - value) {
+                    msg("Diamond limit exceeded")
+                    return@button
+                }
+
+                list[index][6] = (oldBalance + value).toString()
+            } else {
+                if (value > oldBalance) {
+                    msg("Insufficient Diamonds")
+                    return@button
+                }
+
+                list[index][6] = (oldBalance - value).toString()
+            }
+
+            saveMembers(list)
+
+            msg("Diamond balance updated!")
+            diamondManagement()
+        }
+
+        button("VIEW LEADERBOARD") {
+            diamondLeaderboard()
+        }
+
+        button("BACK") {
+            ownerDashboard()
+        }
+    }
+
+    // DIAMOND LEADERBOARD - ALL MEMBERS
+
+    private fun diamondLeaderboard() {
+        showScreen("🏆 DIAMOND LEADERBOARD")
+
+        val ranking = members().sortedWith(
+            compareByDescending<List<String>> {
+                it[6].toIntOrNull() ?: 0
+            }.thenBy {
+                it[2].lowercase()
+            }
+        )
+
+        if (ranking.isEmpty()) {
+            root.addView(title("No members found"))
+        }
+
+        ranking.forEachIndexed { index, member ->
+            root.addView(
+                title(
+                    "🏆 RANK #${index + 1}\n" +
+                    "${member[2]}\n" +
+                    "💎 ${member[6]} Diamonds"
+                )
+            )
+        }
+
+        button("BACK") {
+            if (currentMember.isNotEmpty()) {
+                val member = members().find {
+                    it[1] == currentMember
+                }
+
+                if (member != null) {
+                    memberDashboard(member[2])
+                } else {
+                    currentMember = ""
+                    loginScreen()
+                }
+            } else {
+                ownerDashboard()
+            }
+        }
+    }
+
     // MEMBER LOGIN
 
     private fun memberLogin() {
@@ -537,8 +693,25 @@ class MainActivity : Activity() {
     private fun memberDashboard(name: String) {
         showScreen("MEMBER DASHBOARD")
 
-        root.addView(title("Welcome, $name"))
+        val member = members().find {
+            it[1] == currentMember
+        }
+
+        if (member == null) {
+            currentMember = ""
+            loginScreen()
+            return
+        }
+
         root.addView(title("FITNESS STATION GYM"))
+        root.addView(title("Welcome, $name"))
+
+        root.addView(
+            title(
+                "MEMBERSHIP: ${member[3]}\n" +
+                "FEE: ${member[4]} - ${member[5]}"
+            )
+        )
 
         button("MY ATTENDANCE") {
             showScreen("MY ATTENDANCE")
@@ -559,6 +732,10 @@ class MainActivity : Activity() {
             button("BACK") {
                 memberDashboard(name)
             }
+        }
+
+        button("🏆 DIAMOND LEADERBOARD") {
+            diamondLeaderboard()
         }
 
         button("SCAN GYM QR") {
@@ -603,7 +780,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // MARK QR ATTENDANCE
+    // QR ATTENDANCE
 
     private fun markQrAttendance() {
         val number = currentMember
@@ -710,12 +887,12 @@ class MainActivity : Activity() {
             root.addView(title("No attendance records"))
         }
 
-        records.forEach {
-            val p = it.split("|")
+        records.forEach { record ->
+            val p = record.split("|")
 
             if (p.size >= 3) {
                 val member = members().find {
-                    m -> m[1] == p[1]
+                    it[1] == p[1]
                 }
 
                 val name = member?.get(2) ?: "Deleted Member"
