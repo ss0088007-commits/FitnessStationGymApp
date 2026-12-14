@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
@@ -44,6 +45,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        if (prefs.getString("attendance", null) == null) {
+            prefs.edit().putString("attendance", "").apply()
+        }
+
         if (prefs.getString("owner_pin", null) == null) {
             setupPinScreen()
         } else {
@@ -53,7 +58,10 @@ class MainActivity : Activity() {
 
     // PREMIUM UI
 
-    private fun makeBackground(color: Int, stroke: Int = gold): GradientDrawable {
+    private fun makeBackground(
+        color: Int,
+        stroke: Int = gold
+    ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = 22f
@@ -216,7 +224,7 @@ class MainActivity : Activity() {
     private fun setupPinScreen() {
         showScreen("🏆 FITNESS STATION GYM\nCREATE OWNER PIN")
 
-        addInfo("🔐  SECURE OWNER ACCESS")
+        addInfo("🔐 SECURE OWNER ACCESS")
 
         val pin = field("Create 4-6 digit PIN", true)
 
@@ -247,7 +255,6 @@ class MainActivity : Activity() {
         )
 
         root.addView(heading)
-
         addInfo("💪 TRAIN HARD  •  STAY STRONG")
 
         var tapCount = 0
@@ -317,6 +324,10 @@ class MainActivity : Activity() {
             manualAttendance()
         }
 
+        button("SCAN QR ATTENDANCE") {
+            scanQr("")
+        }
+
         button("ATTENDANCE HISTORY") {
             history()
         }
@@ -384,9 +395,7 @@ class MainActivity : Activity() {
 
         val fee = field("Membership fee", true)
 
-        val status = spinner(
-            listOf("Paid", "Pending")
-        )
+        val status = spinner(listOf("Paid", "Pending"))
 
         button("SAVE MEMBER") {
             val n = name.text.toString().trim()
@@ -754,4 +763,427 @@ class MainActivity : Activity() {
                 }
             } else {
                 ownerDashboard()
-         
+            }
+        }
+    }
+
+    // MEMBER LOGIN
+
+    private fun memberLogin() {
+        showScreen("🔐 MEMBER LOGIN")
+
+        val mobile = field("Registered 10 digit mobile number", true)
+
+        button("LOGIN") {
+            val number = mobile.text.toString().trim()
+
+            val member = members().find {
+                it[1] == number
+            }
+
+            if (number.length != 10 || member == null) {
+                msg("Member nahi mila. Mobile number check karo.")
+            } else {
+                currentMember = number
+                memberDashboard(member[2])
+            }
+        }
+
+        button("BACK") { loginScreen() }
+    }
+
+    // MEMBER DASHBOARD
+
+    private fun memberDashboard(name: String) {
+        showScreen("")
+
+        val member = members().find {
+            it[1] == currentMember
+        }
+
+        if (member == null) {
+            currentMember = ""
+            loginScreen()
+            return
+        }
+
+        addInfo("🏆 FITNESS STATION GYM")
+        addInfo("WELCOME, ${name.uppercase()}")
+        addInfo("💎 ${member[6]} DIAMONDS")
+        addInfo("📅 MEMBERSHIP: ${member[3]}")
+        addInfo("💰 PAYMENT: ${member[5]}")
+
+        button("DIAMOND LEADERBOARD") {
+            diamondLeaderboard()
+        }
+
+        button("SCAN QR ATTENDANCE") {
+            scanQr(currentMember)
+        }
+
+        button("MY ATTENDANCE HISTORY") {
+            memberHistory()
+        }
+
+        button("LOGOUT") {
+            currentMember = ""
+            loginScreen()
+        }
+    }
+
+    // ATTENDANCE DATA
+
+    private fun attendance(): List<List<String>> {
+        return (prefs.getString("attendance", "") ?: "")
+            .lines()
+            .filter { it.isNotBlank() }
+            .map { it.split("|") }
+    }
+
+    private fun saveAttendance(list: List<List<String>>) {
+        val data = list.joinToString("\n") {
+            it.joinToString("|")
+        }
+
+        prefs.edit().putString("attendance", data).apply()
+    }
+
+    private fun markAttendance(
+        mobile: String,
+        method: String
+    ) {
+        val member = members().find {
+            it[1] == mobile
+        }
+
+        if (member == null) {
+            msg("Member nahi mila")
+            return
+        }
+
+        val today = SimpleDateFormat(
+            "yyyyMMdd",
+            Locale.US
+        ).format(Date())
+
+        val alreadyMarked = attendance().any { record ->
+            record.size >= 4 &&
+            record[1] == mobile &&
+            SimpleDateFormat(
+                "yyyyMMdd",
+                Locale.US
+            ).format(Date(record[0].toLongOrNull() ?: 0L)) == today
+        }
+
+        if (alreadyMarked) {
+            msg("Aaj ki attendance pehle se marked hai")
+            return
+        }
+
+        val record = listOf(
+            System.currentTimeMillis().toString(),
+            mobile,
+            member[2],
+            method
+        )
+
+        saveAttendance(attendance() + listOf(record))
+        msg("Attendance marked successfully!")
+    }
+
+    // MANUAL ATTENDANCE
+
+    private fun manualAttendance() {
+        showScreen("📋 MANUAL ATTENDANCE")
+
+        val mobile = field("Member mobile number", true)
+
+        button("MARK ATTENDANCE") {
+            val number = mobile.text.toString().trim()
+
+            if (number.length != 10) {
+                msg("Valid 10 digit mobile number bharo")
+                return@button
+            }
+
+            markAttendance(number, "Manual")
+            ownerDashboard()
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // QR SCANNER
+
+    private fun scanQr(memberMobile: String) {
+        GmsBarcodeScanning.getClient(this)
+            .startScan()
+            .addOnSuccessListener { barcode ->
+
+                val value = barcode.rawValue
+
+                if (value != GYM_QR) {
+                    msg("Invalid Gym QR Code")
+                    return@addOnSuccessListener
+                }
+
+                if (memberMobile.isNotEmpty()) {
+                    markAttendance(memberMobile, "QR")
+                    val member = members().find {
+                        it[1] == memberMobile
+                    }
+                    if (member != null) {
+                        memberDashboard(member[2])
+                    }
+                } else {
+                    val input = EditText(this).apply {
+                        hint = "Member mobile number"
+                        inputType = InputType.TYPE_CLASS_NUMBER
+                    }
+
+                    AlertDialog.Builder(this)
+                        .setTitle("QR Verified")
+                        .setMessage("Enter member mobile number")
+                        .setView(input)
+                        .setNegativeButton("CANCEL", null)
+                        .setPositiveButton("MARK") { _, _ ->
+                            val number = input.text.toString().trim()
+                            if (number.length == 10) {
+                                markAttendance(number, "QR")
+                            } else {
+                                msg("Invalid mobile number")
+                            }
+                        }
+                        .show()
+                }
+            }
+            .addOnFailureListener {
+                msg("QR scanning failed: ${it.message}")
+            }
+    }
+
+    // ATTENDANCE HISTORY
+
+    private fun history() {
+        showScreen("📋 ATTENDANCE HISTORY")
+
+        val records = attendance().sortedByDescending {
+            it[0].toLongOrNull() ?: 0L
+        }
+
+        if (records.isEmpty()) {
+            addInfo("No attendance records found")
+        }
+
+        records.forEach { record ->
+            if (record.size >= 4) {
+                val date = SimpleDateFormat(
+                    "dd-MM-yyyy  hh:mm a",
+                    Locale.getDefault()
+                ).format(
+                    Date(record[0].toLongOrNull() ?: 0L)
+                )
+
+                addInfo(
+                    "👤 ${record[2]}\n" +
+                    "📱 ${record[1]}\n" +
+                    "📅 $date\n" +
+                    "METHOD: ${record[3]}"
+                )
+            }
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // MEMBER ATTENDANCE HISTORY
+
+    private fun memberHistory() {
+        showScreen("📋 MY ATTENDANCE")
+
+        val records = attendance()
+            .filter {
+                it.size >= 4 && it[1] == currentMember
+            }
+            .sortedByDescending {
+                it[0].toLongOrNull() ?: 0L
+            }
+
+        if (records.isEmpty()) {
+            addInfo("No attendance records found")
+        }
+
+        records.forEach { record ->
+            val date = SimpleDateFormat(
+                "dd-MM-yyyy  hh:mm a",
+                Locale.getDefault()
+            ).format(
+                Date(record[0].toLongOrNull() ?: 0L)
+            )
+
+            addInfo(
+                "📅 $date\n" +
+                "METHOD: ${record[3]}"
+            )
+        }
+
+        button("BACK") {
+            val member = members().find {
+                it[1] == currentMember
+            }
+
+            if (member != null) {
+                memberDashboard(member[2])
+            } else {
+                currentMember = ""
+                loginScreen()
+            }
+        }
+    }
+
+    // QR INFORMATION
+
+    private fun qrInfo() {
+        showScreen("📷 QR ATTENDANCE INFO")
+
+        addInfo(
+            "GYM QR CODE TEXT\n\n$GYM_QR\n\n" +
+            "Is exact text ka QR code use karein."
+        )
+
+        button("SCAN QR") {
+            scanQr("")
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // BACKUP
+
+    private fun createBackup() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(
+                Intent.EXTRA_TITLE,
+                "FitnessStationGym_Backup.json"
+            )
+        }
+
+        startActivityForResult(intent, BACKUP_REQUEST)
+    }
+
+    // RESTORE
+
+    private fun restoreBackup() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+        }
+
+        startActivityForResult(intent, RESTORE_REQUEST)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (resultCode != RESULT_OK || data?.data == null) {
+            return
+        }
+
+        val uri = data.data!!
+
+        when (requestCode) {
+            BACKUP_REQUEST -> saveBackupFile(uri)
+            RESTORE_REQUEST -> restoreBackupFile(uri)
+        }
+    }
+
+    private fun saveBackupFile(uri: Uri) {
+        try {
+            val backup = JSONObject()
+            backup.put("app", "FITNESS_STATION_GYM_BACKUP")
+            backup.put("version", 1)
+            backup.put("data", JSONObject(prefs.all))
+
+            contentResolver.openOutputStream(uri)?.use { output ->
+                output.write(backup.toString(2).toByteArray())
+                output.flush()
+            } ?: run {
+                msg("Backup file open nahi hui")
+                return
+            }
+
+            msg("Backup saved successfully!")
+        } catch (e: Exception) {
+            msg("Backup failed: ${e.message}")
+        }
+    }
+
+    private fun restoreBackupFile(uri: Uri) {
+        try {
+            val jsonText = contentResolver
+                .openInputStream(uri)
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                ?: throw Exception("File read nahi hui")
+
+            val backup = JSONObject(jsonText)
+
+            if (backup.optString("app") !=
+                "FITNESS_STATION_GYM_BACKUP"
+            ) {
+                throw Exception("Invalid backup file")
+            }
+
+            val data = backup.optJSONObject("data")
+                ?: throw Exception("Backup data missing")
+
+            if (!data.has("owner_pin") ||
+                !data.has("members") ||
+                !data.has("attendance")
+            ) {
+                throw Exception("Required backup data missing")
+            }
+
+            val editor = prefs.edit()
+            editor.clear()
+
+            val keys = data.keys()
+
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val value = data.opt(key)
+
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is Double -> editor.putFloat(key, value.toFloat())
+                    is org.json.JSONArray -> {
+                        val set = mutableSetOf<String>()
+                        for (i in 0 until value.length()) {
+                            set.add(value.optString(i))
+                        }
+                        editor.putStringSet(key, set)
+                    }
+                }
+            }
+
+            editor.apply()
+
+            currentMember = ""
+            msg("Restore successful! App data restored.")
+            loginScreen()
+
+        } catch (e: Exception) {
+            msg("Restore failed: ${e.message}")
+        }
+    }
+}
