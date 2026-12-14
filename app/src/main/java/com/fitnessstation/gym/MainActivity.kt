@@ -1,3 +1,4 @@
+
 package com.fitnessstation.gym
 
 import android.app.Activity
@@ -5,6 +6,8 @@ import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
@@ -22,9 +25,12 @@ class MainActivity : Activity() {
         getSharedPreferences("FitnessStationData", MODE_PRIVATE)
     }
 
-    private val red = Color.rgb(190, 20, 35)
-    private val black = Color.rgb(18, 18, 18)
+    private val gold = Color.rgb(225, 177, 75)
+    private val red = Color.rgb(190, 25, 40)
+    private val black = Color.rgb(12, 12, 15)
+    private val card = Color.rgb(29, 29, 34)
     private val white = Color.WHITE
+    private val muted = Color.LTGRAY
 
     private var currentMember = ""
     private lateinit var root: LinearLayout
@@ -45,13 +51,21 @@ class MainActivity : Activity() {
         }
     }
 
-    // BASIC UI
+    // PREMIUM UI
+
+    private fun makeBackground(color: Int, stroke: Int = gold): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = 22f
+            setStroke(2, stroke)
+        }
+    }
 
     private fun layout(): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(24, 24, 24, 24)
+            setPadding(20, 22, 20, 28)
             setBackgroundColor(black)
         }
     }
@@ -59,25 +73,70 @@ class MainActivity : Activity() {
     private fun title(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            textSize = 21f
-            setTextColor(white)
+            textSize = 19f
+            setTextColor(gold)
+            typeface = Typeface.create(
+                "sans-serif-black",
+                Typeface.BOLD
+            )
             gravity = Gravity.CENTER
-            setPadding(8, 20, 8, 20)
+            setPadding(15, 19, 15, 19)
+            background = makeBackground(card)
+
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 7, 0, 12)
+            layoutParams = params
         }
     }
 
     private fun button(text: String, action: () -> Unit) {
-        val b = Button(this)
-        b.text = text
-        b.setTextColor(white)
-        b.setBackgroundColor(red)
-        b.setOnClickListener { action() }
+
+        val icon = when {
+            text.contains("ADD MEMBER") -> "👤  "
+            text.contains("ALL MEMBERS") -> "👥  "
+            text.contains("SEARCH") -> "🔍  "
+            text.contains("EDIT") -> "✏️  "
+            text.contains("DELETE") -> "🗑️  "
+            text.contains("EXPIRY") -> "📅  "
+            text.contains("DIAMOND") -> "💎  "
+            text.contains("ATTENDANCE") -> "📋  "
+            text.contains("QR") || text.contains("SCAN") -> "📷  "
+            text.contains("BACKUP") -> "💾  "
+            text.contains("RESTORE") -> "♻️  "
+            text.contains("LOGIN") -> "🔐  "
+            text.contains("LOGOUT") -> "🚪  "
+            text.contains("SAVE") -> "✅  "
+            text.contains("UPDATE") -> "⚡  "
+            text.contains("BACK") -> "⬅️  "
+            else -> "🏋️  "
+        }
+
+        val b = TextView(this).apply {
+            this.text = icon + text
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            typeface = Typeface.create(
+                "sans-serif-medium",
+                Typeface.BOLD
+            )
+            setPadding(16, 17, 16, 17)
+            background = makeBackground(
+                Color.rgb(43, 29, 24),
+                gold
+            )
+            elevation = 5f
+            setOnClickListener { action() }
+        }
 
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        params.setMargins(0, 7, 0, 7)
+        params.setMargins(0, 6, 0, 6)
         root.addView(b, params)
     }
 
@@ -87,8 +146,10 @@ class MainActivity : Activity() {
     ): EditText {
         return EditText(this).apply {
             this.hint = hint
+            textSize = 16f
             setTextColor(white)
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(muted)
+            setPadding(16, 13, 16, 13)
 
             inputType = if (number) {
                 InputType.TYPE_CLASS_NUMBER
@@ -96,7 +157,14 @@ class MainActivity : Activity() {
                 InputType.TYPE_CLASS_TEXT
             }
 
-            root.addView(this)
+            background = makeBackground(card)
+
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 7, 0, 9)
+            root.addView(this, params)
         }
     }
 
@@ -108,6 +176,8 @@ class MainActivity : Activity() {
         }
 
         setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(black)
             addView(root)
         })
     }
@@ -125,10 +195,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addInfo(text: String) {
+        root.addView(title(text))
+    }
+
+    private fun spinner(items: List<String>): Spinner {
+        return Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                items
+            )
+            background = makeBackground(card)
+            root.addView(this)
+        }
+    }
+
     // OWNER PIN SETUP
 
     private fun setupPinScreen() {
-        showScreen("FITNESS STATION GYM\nNEW OWNER PIN")
+        showScreen("🏆 FITNESS STATION GYM\nCREATE OWNER PIN")
+
+        addInfo("🔐  SECURE OWNER ACCESS")
 
         val pin = field("Create 4-6 digit PIN", true)
 
@@ -147,16 +235,20 @@ class MainActivity : Activity() {
         }
     }
 
-    // HIDDEN OWNER LOGIN
+    // LOGIN SCREEN
 
     private fun loginScreen() {
         showScreen("")
 
         val heading = title(
-            "FITNESS STATION GYM\nUNLEASH YOUR BEAST"
+            "🏆 FITNESS STATION GYM\n\n" +
+            "ELITE BEAST\n" +
+            "UNLEASH YOUR BEAST"
         )
 
         root.addView(heading)
+
+        addInfo("💪 TRAIN HARD  •  STAY STRONG")
 
         var tapCount = 0
 
@@ -172,10 +264,12 @@ class MainActivity : Activity() {
         button("MEMBER LOGIN") {
             memberLogin()
         }
+
+        addInfo("PREMIUM FITNESS EXPERIENCE")
     }
 
     private fun ownerLoginScreen() {
-        showScreen("OWNER LOGIN")
+        showScreen("🔐 OWNER LOGIN")
 
         val pin = field("Enter Owner PIN", true)
 
@@ -190,7 +284,9 @@ class MainActivity : Activity() {
             }
         }
 
-        button("BACK") { loginScreen() }
+        button("BACK") {
+            loginScreen()
+        }
     }
 
     // OWNER DASHBOARD
@@ -198,9 +294,9 @@ class MainActivity : Activity() {
     private fun ownerDashboard() {
         showScreen("")
 
-        root.addView(title("FITNESS STATION GYM"))
-        root.addView(title("OWNER DASHBOARD"))
-        root.addView(title("UNLEASH YOUR BEAST"))
+        addInfo("🏆 FITNESS STATION GYM")
+        addInfo("👑 OWNER CONTROL PANEL")
+        addInfo("UNLEASH YOUR BEAST")
 
         button("ADD MEMBER") { addMember() }
         button("ALL MEMBERS") { memberList() }
@@ -277,28 +373,20 @@ class MainActivity : Activity() {
     // ADD MEMBER
 
     private fun addMember() {
-        showScreen("ADD NEW MEMBER")
+        showScreen("👤 ADD NEW MEMBER")
 
         val name = field("Member name")
         val mobile = field("Mobile number", true)
 
-        val plan = Spinner(this)
-        plan.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
+        val plan = spinner(
             listOf("1 Month", "3 Months", "6 Months", "12 Months")
         )
-        root.addView(plan)
 
         val fee = field("Membership fee", true)
 
-        val status = Spinner(this)
-        status.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
+        val status = spinner(
             listOf("Paid", "Pending")
         )
-        root.addView(status)
 
         button("SAVE MEMBER") {
             val n = name.text.toString().trim()
@@ -335,21 +423,21 @@ class MainActivity : Activity() {
     // ALL MEMBERS
 
     private fun memberList() {
-        showScreen("ALL MEMBERS")
+        showScreen("👥 ALL MEMBERS")
 
         val list = members()
 
         if (list.isEmpty()) {
-            root.addView(title("No members added"))
+            addInfo("No members added")
         }
 
         list.forEach {
-            root.addView(
-                title(
-                    "${it[2]}\n${it[1]}\n${it[3]}" +
-                    "\nFee: ${it[4]} | ${it[5]}" +
-                    "\nDiamonds: ${it[6]}"
-                )
+            addInfo(
+                "👤 ${it[2]}\n" +
+                "📱 ${it[1]}\n" +
+                "📅 ${it[3]}\n" +
+                "💰 Fee: ${it[4]} | ${it[5]}\n" +
+                "💎 Diamonds: ${it[6]}"
             )
         }
 
@@ -359,7 +447,7 @@ class MainActivity : Activity() {
     // SEARCH MEMBER
 
     private fun searchMember() {
-        showScreen("SEARCH MEMBER")
+        showScreen("🔍 SEARCH MEMBER")
 
         val query = field("Enter name or mobile number")
 
@@ -379,12 +467,12 @@ class MainActivity : Activity() {
                 msg("Member nahi mila")
             } else {
                 results.forEach {
-                    root.addView(
-                        title(
-                            "${it[2]}\n${it[1]}\n${it[3]}" +
-                            "\nFee: ${it[4]} | ${it[5]}" +
-                            "\nDiamonds: ${it[6]}"
-                        )
+                    addInfo(
+                        "👤 ${it[2]}\n" +
+                        "📱 ${it[1]}\n" +
+                        "${it[3]}\n" +
+                        "💰 Fee: ${it[4]} | ${it[5]}\n" +
+                        "💎 Diamonds: ${it[6]}"
                     )
                 }
             }
@@ -396,7 +484,7 @@ class MainActivity : Activity() {
     // EDIT MEMBER
 
     private fun editMember() {
-        showScreen("EDIT MEMBER")
+        showScreen("✏️ EDIT MEMBER")
 
         val mobile = field("Member mobile number", true)
 
@@ -418,7 +506,7 @@ class MainActivity : Activity() {
 
             val old = list[index]
 
-            showScreen("UPDATE MEMBER")
+            showScreen("✏️ UPDATE MEMBER")
 
             val name = field("Member name")
             name.setText(old[2])
@@ -430,25 +518,11 @@ class MainActivity : Activity() {
                 "1 Month", "3 Months", "6 Months", "12 Months"
             )
 
-            val plan = Spinner(this)
-            plan.adapter = ArrayAdapter(
-                this,
-                android.R.layout.simple_spinner_dropdown_item,
-                plans
-            )
+            val plan = spinner(plans)
             plan.setSelection(plans.indexOf(old[3]).coerceAtLeast(0))
-            root.addView(plan)
 
-            val status = Spinner(this)
-            status.adapter = ArrayAdapter(
-                this,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("Paid", "Pending")
-            )
-            status.setSelection(
-                if (old[5] == "Pending") 1 else 0
-            )
-            root.addView(status)
+            val status = spinner(listOf("Paid", "Pending"))
+            status.setSelection(if (old[5] == "Pending") 1 else 0)
 
             button("SAVE CHANGES") {
                 val updatedName = name.text.toString().trim()
@@ -482,7 +556,7 @@ class MainActivity : Activity() {
     // DELETE MEMBER
 
     private fun deleteMember() {
-        showScreen("DELETE MEMBER")
+        showScreen("🗑️ DELETE MEMBER")
 
         val mobile = field("Member mobile number", true)
 
@@ -518,13 +592,13 @@ class MainActivity : Activity() {
     // MEMBERSHIP EXPIRY
 
     private fun expiryMembers() {
-        showScreen("MEMBERSHIP EXPIRY")
+        showScreen("📅 MEMBERSHIP EXPIRY")
 
         val today = Calendar.getInstance()
         val list = members()
 
         if (list.isEmpty()) {
-            root.addView(title("No members found"))
+            addInfo("No members found")
         }
 
         list.forEach { member ->
@@ -559,11 +633,11 @@ class MainActivity : Activity() {
                 Locale.US
             ).format(expiry.time)
 
-            root.addView(
-                title(
-                    "${member[2]}\n${member[1]}" +
-                    "\nExpiry: $date\n$status"
-                )
+            addInfo(
+                "👤 ${member[2]}\n" +
+                "📱 ${member[1]}\n" +
+                "📅 Expiry: $date\n" +
+                "STATUS: $status"
             )
         }
 
@@ -573,18 +647,14 @@ class MainActivity : Activity() {
     // DIAMOND MANAGEMENT
 
     private fun diamondManagement() {
-        showScreen("DIAMOND MANAGEMENT")
+        showScreen("💎 DIAMOND MANAGEMENT")
 
         val mobile = field("Member mobile number", true)
         val amount = field("Diamond amount", true)
 
-        val action = Spinner(this)
-        action.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
+        val action = spinner(
             listOf("ADD DIAMONDS", "DEDUCT DIAMONDS")
         )
-        root.addView(action)
 
         button("UPDATE DIAMONDS") {
             val list = members().map {
@@ -641,7 +711,7 @@ class MainActivity : Activity() {
     // DIAMOND LEADERBOARD
 
     private fun diamondLeaderboard() {
-        showScreen("DIAMOND LEADERBOARD")
+        showScreen("🏆 DIAMOND LEADERBOARD")
 
         val ranking = members().sortedWith(
             compareByDescending<List<String>> {
@@ -652,16 +722,21 @@ class MainActivity : Activity() {
         )
 
         if (ranking.isEmpty()) {
-            root.addView(title("No members found"))
+            addInfo("No members found")
         }
 
         ranking.forEachIndexed { index, member ->
-            root.addView(
-                title(
-                    "RANK #${index + 1}\n" +
-                    "${member[2]}\n" +
-                    "${member[6]} Diamonds"
-                )
+            val medal = when (index) {
+                0 -> "🥇"
+                1 -> "🥈"
+                2 -> "🥉"
+                else -> "🏅"
+            }
+
+            addInfo(
+                "$medal RANK #${index + 1}\n" +
+                "👤 ${member[2]}\n" +
+                "💎 ${member[6]} Diamonds"
             )
         }
 
@@ -679,384 +754,4 @@ class MainActivity : Activity() {
                 }
             } else {
                 ownerDashboard()
-            }
-        }
-    }
-
-    // MEMBER LOGIN
-
-    private fun memberLogin() {
-        showScreen("MEMBER LOGIN")
-
-        val mobile = field("Registered mobile number", true)
-
-        button("LOGIN") {
-            val number = mobile.text.toString().trim()
-
-            val member = members().find {
-                it[1] == number
-            }
-
-            if (member == null) {
-                msg("Member nahi mila. Owner se contact karein.")
-            } else {
-                currentMember = number
-                memberDashboard(member[2])
-            }
-        }
-
-        button("BACK") { loginScreen() }
-    }
-
-    // MEMBER DASHBOARD
-
-    private fun memberDashboard(name: String) {
-        showScreen("MEMBER DASHBOARD")
-
-        val member = members().find {
-            it[1] == currentMember
-        }
-
-        if (member == null) {
-            currentMember = ""
-            loginScreen()
-            return
-        }
-
-        root.addView(title("FITNESS STATION GYM"))
-        root.addView(title("Welcome, $name"))
-
-        root.addView(
-            title(
-                "MEMBERSHIP: ${member[3]}\n" +
-                "FEE: ${member[4]} - ${member[5]}"
-            )
-        )
-
-        button("MY ATTENDANCE") {
-            showMyAttendance(name)
-        }
-
-        button("DIAMOND LEADERBOARD") {
-            diamondLeaderboard()
-        }
-
-        button("SCAN GYM QR") {
-            scanGymQr()
-        }
-
-        button("LOGOUT") {
-            currentMember = ""
-            loginScreen()
-        }
-    }
-
-    // ATTENDANCE DATA
-
-    private fun attendance(): List<String> {
-        return (prefs.getString("attendance", "") ?: "")
-            .lines()
-            .filter { it.isNotBlank() }
-    }
-
-    private fun saveAttendance(list: List<String>) {
-        prefs.edit()
-            .putString("attendance", list.joinToString("\n"))
-            .apply()
-    }
-
-    private fun todayKey(): String {
-        return SimpleDateFormat(
-            "yyyy-MM-dd",
-            Locale.US
-        ).format(Date())
-    }
-
-    private fun markAttendance(
-        mobile: String,
-        name: String,
-        method: String
-    ) {
-        val today = todayKey()
-
-        val alreadyMarked = attendance().any {
-            val p = it.split("|")
-            p.size >= 4 &&
-                p[1] == mobile &&
-                p[2] == today
-        }
-
-        if (alreadyMarked) {
-            msg("Aaj ki attendance already marked hai")
-            return
-        }
-
-        val record = listOf(
-            System.currentTimeMillis().toString(),
-            mobile,
-            today,
-            method,
-            name
-        ).joinToString("|")
-
-        saveAttendance(attendance() + record)
-        msg("Attendance marked successfully")
-    }
-
-    // MANUAL ATTENDANCE
-
-    private fun manualAttendance() {
-        showScreen("MANUAL ATTENDANCE")
-
-        val mobile = field("Member mobile number", true)
-
-        button("MARK ATTENDANCE") {
-            val number = mobile.text.toString().trim()
-            val member = members().find { it[1] == number }
-
-            if (member == null) {
-                msg("Member nahi mila")
-            } else {
-                markAttendance(number, member[2], "MANUAL")
-                ownerDashboard()
-            }
-        }
-
-        button("BACK") { ownerDashboard() }
-    }
-
-    // ATTENDANCE HISTORY
-
-    private fun history() {
-        showScreen("ATTENDANCE HISTORY")
-
-        val records = attendance().reversed()
-
-        if (records.isEmpty()) {
-            root.addView(title("No attendance records"))
-        }
-
-        records.forEach { record ->
-            val p = record.split("|")
-
-            if (p.size >= 5) {
-                val date = SimpleDateFormat(
-                    "dd-MM-yyyy HH:mm",
-                    Locale.US
-                ).format(
-                    Date(p[0].toLongOrNull() ?: 0L)
-                )
-
-                root.addView(
-                    title(
-                        "${p[4]}\n${p[1]}\n$date\n${p[3]}"
-                    )
-                )
-            }
-        }
-
-        button("BACK") { ownerDashboard() }
-    }
-
-    // QR ATTENDANCE INFO
-
-    private fun qrInfo() {
-        showScreen("GYM QR ATTENDANCE")
-
-        root.addView(title("QR CODE TEXT"))
-        root.addView(title(GYM_QR))
-
-        root.addView(
-            title("Is exact text ka QR code banayein aur gym mein scan karein.")
-        )
-
-        button("BACK") { ownerDashboard() }
-    }
-
-    // MEMBER ATTENDANCE
-
-    private fun showMyAttendance(name: String) {
-        showScreen("MY ATTENDANCE")
-
-        val records = attendance().filter {
-            val p = it.split("|")
-            p.size >= 5 && p[1] == currentMember
-        }.reversed()
-
-        root.addView(title("Member: $name"))
-
-        if (records.isEmpty()) {
-            root.addView(title("No attendance found"))
-        }
-
-        records.forEach { record ->
-            val p = record.split("|")
-
-            if (p.size >= 5) {
-                root.addView(
-                    title("${p[2]}\n${p[3]}")
-                )
-            }
-        }
-
-        button("BACK") { memberDashboard(name) }
-    }
-
-    // QR SCANNER
-
-    private fun scanGymQr() {
-        GmsBarcodeScanning.getClient(this)
-            .startScan()
-            .addOnSuccessListener { barcode ->
-
-                if (barcode.rawValue == GYM_QR) {
-                    val member = members().find {
-                        it[1] == currentMember
-                    }
-
-                    if (member != null) {
-                        markAttendance(
-                            currentMember,
-                            member[2],
-                            "QR"
-                        )
-                    }
-                } else {
-                    msg("Invalid Gym QR Code")
-                }
-            }
-            .addOnCanceledListener {
-                msg("QR scanning cancelled")
-            }
-            .addOnFailureListener {
-                msg("QR scanner error: ${it.message}")
-            }
-    }
-
-    // CREATE BACKUP
-
-    private fun createBackup() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
-
-            putExtra(
-                Intent.EXTRA_TITLE,
-                "FitnessStationGym_Backup.json"
-            )
-        }
-
-        startActivityForResult(intent, BACKUP_REQUEST)
-    }
-
-    // RESTORE BACKUP
-
-    private fun restoreBackup() {
-        AlertDialog.Builder(this)
-            .setTitle("Restore Backup")
-            .setMessage(
-                "Current app data replace ho jayega. Continue?"
-            )
-            .setNegativeButton("CANCEL", null)
-            .setPositiveButton("CONTINUE") { _, _ ->
-
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                }
-
-                startActivityForResult(intent, RESTORE_REQUEST)
-            }
-            .show()
-    }
-
-    // BACKUP AND RESTORE RESULT
-
-    @Deprecated("Deprecated in Android API")
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
-    ) {
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (resultCode != RESULT_OK || data?.data == null) {
-            return
-        }
-
-        val uri = data.data!!
-
-        try {
-            if (requestCode == BACKUP_REQUEST) {
-
-                val backup = JSONObject()
-                backup.put("app", "FITNESS_STATION_GYM_BACKUP")
-                backup.put("version", 1)
-                backup.put("data", JSONObject(prefs.all))
-
-                contentResolver.openOutputStream(uri)
-                    ?.bufferedWriter()
-                    ?.use {
-                        it.write(backup.toString(2))
-                    }
-                    ?: throw Exception("File save nahi hui")
-
-                msg("Backup successfully saved")
-
-            } else if (requestCode == RESTORE_REQUEST) {
-
-                val jsonText = contentResolver.openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { it.readText() }
-                    ?: throw Exception("File read nahi hui")
-
-                val backup = JSONObject(jsonText)
-
-                if (backup.optString("app") !=
-                    "FITNESS_STATION_GYM_BACKUP"
-                ) {
-                    throw Exception("Invalid backup file")
-                }
-
-                val savedData = backup.optJSONObject("data")
-                    ?: throw Exception("Backup data missing")
-
-                if (!savedData.has("owner_pin") ||
-                    !savedData.has("members") ||
-                    !savedData.has("attendance")
-                ) {
-                    throw Exception("Backup incomplete hai")
-                }
-
-                val editor = prefs.edit()
-                editor.clear()
-
-                val keys = savedData.keys()
-
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    val value = savedData.get(key)
-
-                    when (value) {
-                        is String -> editor.putString(key, value)
-                        is Boolean -> editor.putBoolean(key, value)
-                        is Int -> editor.putInt(key, value)
-                        is Long -> editor.putLong(key, value)
-                        is Double -> editor.putFloat(key, value.toFloat())
-                    }
-                }
-
-                if (!editor.commit()) {
-                    throw Exception("Data restore nahi hua")
-                }
-
-                currentMember = ""
-                msg("Backup restored successfully")
-                loginScreen()
-            }
-
-        } catch (e: Exception) {
-            msg("Backup error: ${e.message}")
-        }
-    }
-}
+         
