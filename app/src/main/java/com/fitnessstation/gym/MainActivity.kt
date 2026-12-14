@@ -1,14 +1,14 @@
 
-
 package com.fitnessstation.gym
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
-import android.view.Gravity
-import android.text.InputFilter
 import android.text.InputType
+import android.view.Gravity
 import android.widget.*
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -16,174 +16,138 @@ import java.util.Locale
 class MainActivity : Activity() {
 
     private val prefs by lazy {
-        getSharedPreferences("fitness_station", MODE_PRIVATE)
+        getSharedPreferences("FitnessStationData", MODE_PRIVATE)
     }
 
-    private val members = mutableListOf<String>()
-    private val attendance = mutableSetOf<String>()
-    private lateinit var root: LinearLayout
+    private val red = Color.rgb(190, 20, 35)
+    private val black = Color.rgb(18, 18, 18)
+    private val white = Color.WHITE
+
+    private var currentMember = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        loadData()
-
-        if (prefs.getString("pin_hash", null) == null) {
-            setupScreen()
+        if (prefs.getString("owner_pin", null) == null) {
+            setupPinScreen()
         } else {
             loginScreen()
         }
     }
 
-    private fun today(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-
-    private fun saveData() {
-        prefs.edit()
-            .putStringSet("members", members.toSet())
-            .putStringSet("attendance", attendance.toSet())
-            .apply()
+    private fun layout(): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(24, 24, 24, 24)
+            setBackgroundColor(black)
+        }
     }
 
-    private fun loadData() {
-        members.addAll(prefs.getStringSet("members", emptySet()) ?: emptySet())
-        attendance.addAll(prefs.getStringSet("attendance", emptySet()) ?: emptySet())
+    private fun title(text: String): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = 25f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(8, 20, 8, 20)
+        }
+    }
+
+    private fun button(text: String, action: () -> Unit) {
+        val b = Button(this)
+        b.text = text
+        b.setTextColor(white)
+        b.setBackgroundColor(red)
+        b.setOnClickListener { action() }
+        root.addView(b)
+    }
+
+    private lateinit var root: LinearLayout
+
+    private fun field(hint: String, number: Boolean = false): EditText {
+        return EditText(this).apply {
+            this.hint = hint
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+            inputType = if (number)
+                InputType.TYPE_CLASS_NUMBER
+            else InputType.TYPE_CLASS_TEXT
+            root.addView(this)
+        }
+    }
+
+    private fun showScreen(header: String) {
+        root = layout()
+        root.addView(title(header))
+        setContentView(ScrollView(this).apply {
+            addView(root)
+        })
     }
 
     private fun hash(pin: String): String {
-        val salt = prefs.getString("salt", "") ?: ""
-        return java.security.MessageDigest.getInstance("SHA-256")
-            .digest((salt + pin).toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        val bytes = MessageDigest.getInstance("SHA-256")
+            .digest(pin.toByteArray())
+        return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun savePin(pin: String) {
-        val salt = java.util.UUID.randomUUID().toString()
-        val result = java.security.MessageDigest.getInstance("SHA-256")
-            .digest((salt + pin).toByteArray())
-            .joinToString("") { "%02x".format(it) }
+    private fun setupPinScreen() {
+        showScreen("FITNESS STATION GYM\nNEW OWNER PIN")
+        val pin = field("Create 4-6 digit PIN", true)
 
-        prefs.edit()
-            .putString("salt", salt)
-            .putString("pin_hash", result)
-            .apply()
-    }
-
-    private fun valid(pin: String) =
-        pin.length == 4 && pin.all { it.isDigit() }
-
-    private fun screen(titleText: String) {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(24, 25, 24, 25)
-            setBackgroundColor(Color.rgb(15, 15, 15))
-        }
-
-        val title = TextView(this).apply {
-            text = titleText
-            textSize = 24f
-            setTextColor(Color.RED)
-            gravity = Gravity.CENTER
-            setPadding(0, 15, 0, 25)
-        }
-
-        root.addView(title)
-        setContentView(root)
-    }
-
-    private fun addInput(hintText: String): EditText {
-        val input = EditText(this).apply {
-            hint = hintText
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-        }
-        root.addView(input)
-        return input
-    }
-
-    private fun addButton(text: String, action: () -> Unit) {
-        val button = Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(150, 0, 0))
-        }
-        root.addView(button)
-        button.setOnClickListener { action() }
-    }
-
-    private fun toast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
-
-    private fun setupScreen() {
-        screen("OWNER PIN SETUP")
-        val first = addInput("Create 4-digit PIN")
-        val second = addInput("Confirm PIN")
-
-        first.inputType = InputType.TYPE_CLASS_NUMBER or
-            InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        second.inputType = first.inputType
-        first.filters = arrayOf(InputFilter.LengthFilter(4))
-        second.filters = arrayOf(InputFilter.LengthFilter(4))
-
-        addButton("SAVE PIN") {
-            val a = first.text.toString()
-            val b = second.text.toString()
-
-            if (!valid(a)) toast("Enter 4 digits")
-            else if (a != b) toast("PIN does not match")
-            else {
-                savePin(a)
-                dashboard()
+        button("SAVE PIN") {
+            val value = pin.text.toString()
+            if (value.length !in 4..6) {
+                msg("PIN 4 se 6 digits ka hona chahiye")
+            } else {
+                prefs.edit().putString("owner_pin", hash(value)).apply()
+                loginScreen()
             }
         }
     }
 
     private fun loginScreen() {
-        screen("OWNER LOGIN")
-        val pin = addInput("Enter 4-digit PIN")
-        pin.inputType = InputType.TYPE_CLASS_NUMBER or
-            InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        pin.filters = arrayOf(InputFilter.LengthFilter(4))
+        showScreen("FITNESS STATION GYM\nUNLEASH YOUR BEAST")
+        val pin = field("Owner PIN", true)
 
-        addButton("LOGIN") {
+        button("OWNER LOGIN") {
             if (hash(pin.text.toString()) ==
-                prefs.getString("pin_hash", "")) dashboard()
-            else toast("Incorrect PIN")
+                prefs.getString("owner_pin", "")) {
+                ownerDashboard()
+            } else {
+                msg("Wrong PIN")
+            }
+        }
+
+        button("MEMBER LOGIN") {
+            memberLogin()
         }
     }
 
-    private fun dashboard() {
-        screen("FITNESS STATION GYM")
-        addButton("ADD MEMBER") { addMember() }
-        addButton("ALL MEMBERS") { memberList() }
-        addButton("MANUAL ATTENDANCE") { manualAttendance() }
-        addButton("QR ATTENDANCE") {
-            toast("QR scanner setup is next")
+    private fun ownerDashboard() {
+        showScreen("OWNER DASHBOARD")
+        button("ADD MEMBER") { addMember() }
+        button("ALL MEMBERS") { memberList() }
+        button("MANUAL ATTENDANCE") { manualAttendance() }
+        button("ATTENDANCE HISTORY") { history() }
+        button("QR ATTENDANCE") {
+            msg("QR camera scanner abhi development mein hai")
         }
-        addButton("ATTENDANCE HISTORY") { history() }
-        addButton("LOGOUT") { loginScreen() }
+        button("LOGOUT") { loginScreen() }
     }
 
     private fun addMember() {
-        screen("ADD NEW MEMBER")
-
-        val name = addInput("Member name")
-        val mobile = addInput("Mobile number")
-        mobile.inputType = InputType.TYPE_CLASS_PHONE
-
-        val plans = Spinner(this)
-        val planOptions = listOf("1 Month", "3 Months", "6 Months", "12 Months")
-        plans.adapter = ArrayAdapter(
+        showScreen("ADD NEW MEMBER")
+        val name = field("Member name")
+        val mobile = field("Mobile number", true)
+        val plan = Spinner(this)
+        plan.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
-            planOptions
+            listOf("1 Month", "3 Months", "6 Months", "12 Months")
         )
-        root.addView(plans)
+        root.addView(plan)
 
-        val fee = addInput("Membership fee")
-        fee.inputType = InputType.TYPE_CLASS_NUMBER
-
+        val fee = field("Membership fee", true)
         val status = Spinner(this)
         status.adapter = ArrayAdapter(
             this,
@@ -192,93 +156,155 @@ class MainActivity : Activity() {
         )
         root.addView(status)
 
-        addButton("SAVE MEMBER") {
+        button("SAVE MEMBER") {
             val n = name.text.toString().trim()
             val m = mobile.text.toString().trim()
 
-            if (n.isEmpty() || m.isEmpty()) {
-                toast("Enter member name and mobile")
-            } else if (members.any { it.split("|").getOrNull(1) == m }) {
-                toast("Mobile number already exists")
-            } else {
-                members.add(
-                    "${System.currentTimeMillis()}|$m|$n|${plans.selectedItem}|${fee.text}|${status.selectedItem}"
-                )
-                saveData()
-                toast("Member saved")
-                dashboard()
+            if (n.isEmpty() || m.length < 10) {
+                msg("Name aur valid mobile number bharo")
+                return@button
             }
+
+            val old = prefs.getString("members", "") ?: ""
+            val record = listOf(
+                System.currentTimeMillis().toString(),
+                m, n, plan.selectedItem.toString(),
+                fee.text.toString(),
+                status.selectedItem.toString()
+            ).joinToString("|")
+
+            prefs.edit().putString(
+                "members",
+                if (old.isEmpty()) record else "$old\n$record"
+            ).apply()
+
+            msg("Member saved")
+            ownerDashboard()
         }
 
-        addButton("BACK") { dashboard() }
+        button("BACK") { ownerDashboard() }
+    }
+
+    private fun members(): List<List<String>> {
+        return (prefs.getString("members", "") ?: "")
+            .lines()
+            .filter { it.isNotBlank() }
+            .map { it.split("|") }
+            .filter { it.size >= 6 }
     }
 
     private fun memberList() {
-        screen("ALL MEMBERS")
+        showScreen("ALL MEMBERS")
+        val list = members()
 
-        if (members.isEmpty()) {
-            addButton("No members yet") {}
+        if (list.isEmpty()) {
+            root.addView(title("No members added"))
         }
 
-        members.forEach { member ->
-            val parts = member.split("|")
-            val details = TextView(this).apply {
-                text = "${parts.getOrNull(2)}\nMobile: ${parts.getOrNull(1)}\nPlan: ${parts.getOrNull(3)}\nFee: ${parts.getOrNull(4)}\nStatus: ${parts.getOrNull(5)}"
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                setPadding(8, 12, 8, 12)
+        list.forEach {
+            root.addView(title("${it[2]}\n${it[1]}\n${it[3]} | Fee: ${it[4]} | ${it[5]}"))
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    private fun memberLogin() {
+        showScreen("MEMBER LOGIN")
+        val mobile = field("Registered mobile number", true)
+
+        button("LOGIN") {
+            val number = mobile.text.toString().trim()
+            val member = members().find { it[1] == number }
+
+            if (member == null) {
+                msg("Member nahi mila. Owner se contact karein.")
+            } else {
+                currentMember = number
+                memberDashboard(member[2])
             }
-            root.addView(details)
         }
 
-        addButton("BACK") { dashboard() }
+        button("BACK") { loginScreen() }
+    }
+
+    private fun memberDashboard(name: String) {
+        showScreen("MEMBER DASHBOARD")
+        root.addView(title("Welcome, $name"))
+
+        button("MY ATTENDANCE") {
+            showScreen("MY ATTENDANCE")
+            val records = attendance().filter {
+                it.split("|").getOrNull(1) == currentMember
+            }
+            records.forEach {
+                root.addView(title(it.replace("|", "   ")))
+            }
+            button("BACK") { memberDashboard(name) }
+        }
+
+        button("SCAN GYM QR") {
+            msg("QR camera scanner abhi development mein hai")
+        }
+
+        button("LOGOUT") {
+            currentMember = ""
+            loginScreen()
+        }
+    }
+
+    private fun attendance(): List<String> {
+        return (prefs.getString("attendance", "") ?: "")
+            .lines().filter { it.isNotBlank() }
+    }
+
+    private fun today(): String {
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
 
     private fun manualAttendance() {
-        screen("MANUAL ATTENDANCE")
+        showScreen("MANUAL ATTENDANCE")
+        val mobile = field("Member mobile number", true)
 
-        members.forEach { member ->
-            val parts = member.split("|")
-            val id = parts.getOrNull(0) ?: return@forEach
-            val name = parts.getOrNull(2) ?: "Member"
-            val key = "$id|${today()}"
+        button("MARK PRESENT") {
+            val number = mobile.text.toString().trim()
+            val member = members().find { it[1] == number }
 
-            addButton(
-                if (key in attendance) "$name - PRESENT"
-                else "$name - MARK PRESENT"
-            ) {
-                if (key !in attendance) {
-                    attendance.add(key)
-                    saveData()
-                    toast("$name attendance marked")
-                    manualAttendance()
-                } else {
-                    toast("Already marked today")
-                }
+            if (member == null) {
+                msg("Member nahi mila")
+                return@button
+            }
+
+            val records = attendance()
+            val already = records.any {
+                val p = it.split("|")
+                p.size >= 3 && p[1] == number && p[2] == today()
+            }
+
+            if (already) {
+                msg("Aaj attendance already marked hai")
+            } else {
+                val record = "${System.currentTimeMillis()}|$number|${today()}"
+                val old = prefs.getString("attendance", "") ?: ""
+                prefs.edit().putString(
+                    "attendance",
+                    if (old.isEmpty()) record else "$old\n$record"
+                ).apply()
+                msg("Attendance marked successfully")
             }
         }
 
-        addButton("BACK") { dashboard() }
+        button("BACK") { ownerDashboard() }
     }
 
     private fun history() {
-        screen("ATTENDANCE HISTORY")
-
-        attendance.forEach { record ->
-            val id = record.substringBefore("|")
-            val date = record.substringAfter("|")
-            val member = members.find { it.startsWith("$id|") }
-            val name = member?.split("|")?.getOrNull(2) ?: "Member"
-
-            val item = TextView(this).apply {
-                text = "$name - $date - PRESENT"
-                textSize = 16f
-                setTextColor(Color.WHITE)
-                setPadding(8, 10, 8, 10)
-            }
-            root.addView(item)
+        showScreen("ATTENDANCE HISTORY")
+        attendance().forEach {
+            root.addView(title(it.replace("|", "   ")))
         }
+        button("BACK") { ownerDashboard() }
+    }
 
-        addButton("BACK") { dashboard() }
+    private fun msg(text: String) {
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 }
