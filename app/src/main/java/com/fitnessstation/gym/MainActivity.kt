@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     private fun title(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            textSize = 23f
+            textSize = 21f
             setTextColor(white)
             gravity = Gravity.CENTER
             setPadding(8, 20, 8, 20)
@@ -97,6 +97,10 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply {
             addView(root)
         })
+    }
+
+    private fun msg(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun hash(pin: String): String {
@@ -170,9 +174,7 @@ class MainActivity : Activity() {
             }
         }
 
-        button("BACK") {
-            loginScreen()
-        }
+        button("BACK") { loginScreen() }
     }
 
     // OWNER DASHBOARD
@@ -181,33 +183,33 @@ class MainActivity : Activity() {
         showScreen("")
 
         root.addView(title("FITNESS STATION GYM"))
-        root.addView(title("👑 OWNER DASHBOARD"))
+        root.addView(title("OWNER DASHBOARD"))
         root.addView(title("UNLEASH YOUR BEAST"))
 
-        button("＋ ADD MEMBER") { addMember() }
-        button("◈ ALL MEMBERS") { memberList() }
-        button("⌕ SEARCH MEMBER") { searchMember() }
-        button("✎ EDIT MEMBER") { editMember() }
-        button("✕ DELETE MEMBER") { deleteMember() }
-        button("⏳ MEMBERSHIP EXPIRY") { expiryMembers() }
+        button("ADD MEMBER") { addMember() }
+        button("ALL MEMBERS") { memberList() }
+        button("SEARCH MEMBER") { searchMember() }
+        button("EDIT MEMBER") { editMember() }
+        button("DELETE MEMBER") { deleteMember() }
+        button("MEMBERSHIP EXPIRY") { expiryMembers() }
 
-        button("💎 DIAMOND MANAGEMENT") {
+        button("DIAMOND MANAGEMENT") {
             diamondManagement()
         }
 
-        button("🏆 DIAMOND LEADERBOARD") {
+        button("DIAMOND LEADERBOARD") {
             diamondLeaderboard()
         }
 
-        button("▣ MANUAL ATTENDANCE") {
+        button("MANUAL ATTENDANCE") {
             manualAttendance()
         }
 
-        button("◉ ATTENDANCE HISTORY") {
+        button("ATTENDANCE HISTORY") {
             history()
         }
 
-        button("▦ QR ATTENDANCE INFO") {
+        button("QR ATTENDANCE INFO") {
             qrInfo()
         }
 
@@ -299,7 +301,6 @@ class MainActivity : Activity() {
             )
 
             saveMembers(members() + listOf(record))
-
             msg("Member saved successfully")
             ownerDashboard()
         }
@@ -323,7 +324,7 @@ class MainActivity : Activity() {
                 title(
                     "${it[2]}\n${it[1]}\n${it[3]}" +
                     "\nFee: ${it[4]} | ${it[5]}" +
-                    "\n💎 Diamonds: ${it[6]}"
+                    "\nDiamonds: ${it[6]}"
                 )
             )
         }
@@ -358,7 +359,7 @@ class MainActivity : Activity() {
                         title(
                             "${it[2]}\n${it[1]}\n${it[3]}" +
                             "\nFee: ${it[4]} | ${it[5]}" +
-                            "\n💎 Diamonds: ${it[6]}"
+                            "\nDiamonds: ${it[6]}"
                         )
                     )
                 }
@@ -368,7 +369,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // EDIT MEMBER
+    // EDIT MEMBER - CORRECTED MUTABLE LIST
 
     private fun editMember() {
         showScreen("EDIT MEMBER")
@@ -433,7 +434,7 @@ class MainActivity : Activity() {
                     return@button
                 }
 
-                list[index] = listOf(
+                list[index] = mutableListOf(
                     old[0],
                     old[1],
                     updatedName,
@@ -444,7 +445,6 @@ class MainActivity : Activity() {
                 )
 
                 saveMembers(list)
-
                 msg("Member updated successfully")
                 ownerDashboard()
             }
@@ -513,7 +513,6 @@ class MainActivity : Activity() {
             }
 
             val expiry = Calendar.getInstance()
-
             expiry.timeInMillis =
                 member[0].toLongOrNull()
                     ?: System.currentTimeMillis()
@@ -550,7 +549,7 @@ class MainActivity : Activity() {
     // DIAMOND MANAGEMENT - OWNER ONLY
 
     private fun diamondManagement() {
-        showScreen("💎 DIAMOND MANAGEMENT")
+        showScreen("DIAMOND MANAGEMENT")
 
         val mobile = field("Member mobile number", true)
         val amount = field("Diamond amount", true)
@@ -604,7 +603,6 @@ class MainActivity : Activity() {
             }
 
             saveMembers(list)
-
             msg("Diamond balance updated!")
             diamondManagement()
         }
@@ -613,15 +611,13 @@ class MainActivity : Activity() {
             diamondLeaderboard()
         }
 
-        button("BACK") {
-            ownerDashboard()
-        }
+        button("BACK") { ownerDashboard() }
     }
 
     // DIAMOND LEADERBOARD - ALL MEMBERS
 
     private fun diamondLeaderboard() {
-        showScreen("🏆 DIAMOND LEADERBOARD")
+        showScreen("DIAMOND LEADERBOARD")
 
         val ranking = members().sortedWith(
             compareByDescending<List<String>> {
@@ -638,9 +634,9 @@ class MainActivity : Activity() {
         ranking.forEachIndexed { index, member ->
             root.addView(
                 title(
-                    "🏆 RANK #${index + 1}\n" +
+                    "RANK #${index + 1}\n" +
                     "${member[2]}\n" +
-                    "💎 ${member[6]} Diamonds"
+                    "${member[6]} Diamonds"
                 )
             )
         }
@@ -714,27 +710,10 @@ class MainActivity : Activity() {
         )
 
         button("MY ATTENDANCE") {
-            showScreen("MY ATTENDANCE")
-
-            val records = attendance().filter {
-                val p = it.split("|")
-                p.size >= 3 && p[1] == currentMember
-            }
-
-            if (records.isEmpty()) {
-                root.addView(title("No attendance yet"))
-            }
-
-            records.forEach {
-                root.addView(title(it.replace("|", "   ")))
-            }
-
-            button("BACK") {
-                memberDashboard(name)
-            }
+            showMyAttendance(name)
         }
 
-        button("🏆 DIAMOND LEADERBOARD") {
+        button("DIAMOND LEADERBOARD") {
             diamondLeaderboard()
         }
 
@@ -746,6 +725,58 @@ class MainActivity : Activity() {
             currentMember = ""
             loginScreen()
         }
+    }
+
+    // ATTENDANCE DATA
+
+    private fun attendance(): List<String> {
+        return (prefs.getString("attendance", "") ?: "")
+            .lines()
+            .filter { it.isNotBlank() }
+    }
+
+    private fun saveAttendance(list: List<String>) {
+        prefs.edit()
+            .putString("attendance", list.joinToString("\n"))
+            .apply()
+    }
+
+    private fun todayKey(): String {
+        return SimpleDateFormat(
+            "yyyy-MM-dd",
+            Locale.US
+        ).format(Date())
+    }
+
+    private fun markAttendance(
+        mobile: String,
+        name: String,
+        method: String
+    ) {
+        val today = todayKey()
+
+        val alreadyMarked = attendance().any {
+            val p = it.split("|")
+            p.size >= 4 &&
+                p[1] == mobile &&
+                p[2] == today
+        }
+
+        if (alreadyMarked) {
+            msg("Aaj ki attendance already marked hai")
+            return
+        }
+
+        val record = listOf(
+            System.currentTimeMillis().toString(),
+            mobile,
+            today,
+            method,
+            name
+        ).joinToString("|")
+
+        saveAttendance(attendance() + record)
+        msg("Attendance marked successfully!")
     }
 
     // QR SCANNER
@@ -783,61 +814,30 @@ class MainActivity : Activity() {
     // QR ATTENDANCE
 
     private fun markQrAttendance() {
-        val number = currentMember
+        val member = members().find {
+            it[1] == currentMember
+        }
 
-        if (number.isEmpty()) {
-            msg("Please login again")
+        if (member == null) {
+            msg("Member nahi mila")
             return
         }
 
-        val already = attendance().any {
-            val p = it.split("|")
-            p.size >= 3 &&
-            p[1] == number &&
-            p[2] == today()
-        }
-
-        if (already) {
-            msg("Aaj attendance already marked hai")
-            return
-        }
-
-        val record =
-            "${System.currentTimeMillis()}|$number|${today()}"
-
-        val old = prefs.getString("attendance", "") ?: ""
-
-        prefs.edit().putString(
-            "attendance",
-            if (old.isEmpty()) record else "$old\n$record"
-        ).apply()
-
-        msg("QR Attendance Successful!")
+        markAttendance(
+            currentMember,
+            member[2],
+            "QR"
+        )
     }
 
-    // ATTENDANCE DATA
-
-    private fun attendance(): List<String> {
-        return (prefs.getString("attendance", "") ?: "")
-            .lines()
-            .filter { it.isNotBlank() }
-    }
-
-    private fun today(): String {
-        return SimpleDateFormat(
-            "yyyy-MM-dd",
-            Locale.US
-        ).format(Date())
-    }
-
-    // MANUAL ATTENDANCE
+    // MANUAL ATTENDANCE - OWNER
 
     private fun manualAttendance() {
         showScreen("MANUAL ATTENDANCE")
 
         val mobile = field("Member mobile number", true)
 
-        button("MARK PRESENT") {
+        button("MARK ATTENDANCE") {
             val number = mobile.text.toString().trim()
 
             val member = members().find {
@@ -846,42 +846,24 @@ class MainActivity : Activity() {
 
             if (member == null) {
                 msg("Member nahi mila")
-                return@button
-            }
-
-            val already = attendance().any {
-                val p = it.split("|")
-                p.size >= 3 &&
-                p[1] == number &&
-                p[2] == today()
-            }
-
-            if (already) {
-                msg("Aaj attendance already marked hai")
             } else {
-                val record =
-                    "${System.currentTimeMillis()}|$number|${today()}"
-
-                val old = prefs.getString("attendance", "") ?: ""
-
-                prefs.edit().putString(
-                    "attendance",
-                    if (old.isEmpty()) record else "$old\n$record"
-                ).apply()
-
-                msg("Attendance marked successfully")
+                markAttendance(
+                    member[1],
+                    member[2],
+                    "MANUAL"
+                )
             }
         }
 
         button("BACK") { ownerDashboard() }
     }
 
-    // ATTENDANCE HISTORY
+    // ATTENDANCE HISTORY - OWNER
 
     private fun history() {
         showScreen("ATTENDANCE HISTORY")
 
-        val records = attendance()
+        val records = attendance().asReversed()
 
         if (records.isEmpty()) {
             root.addView(title("No attendance records"))
@@ -890,15 +872,21 @@ class MainActivity : Activity() {
         records.forEach { record ->
             val p = record.split("|")
 
-            if (p.size >= 3) {
-                val member = members().find {
-                    it[1] == p[1]
-                }
-
-                val name = member?.get(2) ?: "Deleted Member"
+            if (p.size >= 5) {
+                val time = SimpleDateFormat(
+                    "dd-MM-yyyy hh:mm a",
+                    Locale.US
+                ).format(
+                    Date(p[0].toLongOrNull() ?: 0L)
+                )
 
                 root.addView(
-                    title("$name\n${p[1]}\n${p[2]}")
+                    title(
+                        "${p[4]}\n${p[1]}" +
+                        "\nDate: ${p[2]}" +
+                        "\nTime: $time" +
+                        "\nMethod: ${p[3]}"
+                    )
                 )
             }
         }
@@ -906,27 +894,52 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // MEMBER ATTENDANCE
+
+    private fun showMyAttendance(name: String) {
+        showScreen("MY ATTENDANCE")
+
+        val records = attendance().filter {
+            val p = it.split("|")
+            p.size >= 5 && p[1] == currentMember
+        }.asReversed()
+
+        if (records.isEmpty()) {
+            root.addView(title("No attendance yet"))
+        }
+
+        records.forEach {
+            val p = it.split("|")
+
+            if (p.size >= 5) {
+                root.addView(
+                    title(
+                        "${p[2]}\n${p[3]} Attendance"
+                    )
+                )
+            }
+        }
+
+        button("BACK") {
+            memberDashboard(name)
+        }
+    }
+
     // QR INFORMATION
 
     private fun qrInfo() {
-        showScreen("GYM QR INFORMATION")
+        showScreen("GYM QR ATTENDANCE")
 
         root.addView(
             title(
-                "Your fixed gym QR must contain:\n\n" +
-                GYM_QR +
-                "\n\nMembers scan this QR from their dashboard."
+                "Create a QR code with this exact text:"
             )
         )
 
-        button("BACK") { ownerDashboard() }
-    }
+        root.addView(
+            title(GYM_QR)
+        )
 
-    private fun msg(text: String) {
-        Toast.makeText(
-            this,
-            text,
-            Toast.LENGTH_LONG
-        ).show()
+        button("BACK") { ownerDashboard() }
     }
 }
