@@ -11,6 +11,10 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
+import android.view.animation.ScaleAnimation
+import android.view.animation.Animation
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.*
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import org.json.JSONObject
@@ -26,12 +30,15 @@ class MainActivity : Activity() {
         getSharedPreferences("FitnessStationData", MODE_PRIVATE)
     }
 
-    private val gold = Color.rgb(225, 177, 75)
-    private val red = Color.rgb(190, 25, 40)
-    private val black = Color.rgb(12, 12, 15)
-    private val card = Color.rgb(29, 29, 34)
+    private val black = Color.rgb(7, 10, 22)
+    private val card = Color.rgb(23, 29, 49)
     private val white = Color.WHITE
-    private val muted = Color.LTGRAY
+    private val muted = Color.rgb(165, 180, 205)
+    private val blue = Color.rgb(45, 135, 255)
+    private val purple = Color.rgb(135, 75, 255)
+    private val cyan = Color.rgb(50, 220, 255)
+    private val red = Color.rgb(255, 65, 110)
+    private val gold = Color.rgb(190, 210, 255)
 
     private var currentMember = ""
     private lateinit var root: LinearLayout
@@ -56,16 +63,31 @@ class MainActivity : Activity() {
         }
     }
 
-    // PREMIUM UI
+    // ==============================
+    // ULTRA MODERN GLASS UI
+    // ==============================
 
     private fun makeBackground(
         color: Int,
-        stroke: Int = gold
+        stroke: Int = blue
     ): GradientDrawable {
         return GradientDrawable().apply {
+            cornerRadius = 26f
             setColor(color)
-            cornerRadius = 22f
             setStroke(2, stroke)
+        }
+    }
+
+    private fun gradientBackground(): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.rgb(7, 10, 25),
+                Color.rgb(16, 20, 42),
+                Color.rgb(9, 12, 28)
+            )
+        ).apply {
+            cornerRadius = 0f
         }
     }
 
@@ -74,30 +96,62 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(20, 22, 20, 28)
-            setBackgroundColor(black)
+            background = gradientBackground()
         }
+    }
+
+    private fun addSpacing(height: Int = 8) {
+        root.addView(View(this), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            height
+        ))
     }
 
     private fun title(text: String): TextView {
         return TextView(this).apply {
             this.text = text
-            textSize = 19f
-            setTextColor(gold)
+            textSize = 20f
+            setTextColor(white)
             typeface = Typeface.create(
                 "sans-serif-black",
                 Typeface.BOLD
             )
             gravity = Gravity.CENTER
-            setPadding(15, 19, 15, 19)
-            background = makeBackground(card)
+            setPadding(18, 23, 18, 23)
+
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    Color.rgb(30, 48, 85),
+                    Color.rgb(32, 27, 68)
+                )
+            ).apply {
+                cornerRadius = 26f
+                setStroke(2, blue)
+            }
+
+            elevation = 12f
 
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(0, 7, 0, 12)
+            params.setMargins(0, 8, 0, 15)
             layoutParams = params
         }
+    }
+
+    private fun animatePress(view: View) {
+        val animation = ScaleAnimation(
+            1f, 0.96f,
+            1f, 0.96f,
+            Animation.RELATIVE_TO_SELF, 0.5f,
+            Animation.RELATIVE_TO_SELF, 0.5f
+        )
+        animation.duration = 100
+        animation.repeatCount = 1
+        animation.repeatMode = Animation.REVERSE
+        view.startAnimation(animation)
     }
 
     private fun button(text: String, action: () -> Unit) {
@@ -131,20 +185,34 @@ class MainActivity : Activity() {
                 "sans-serif-medium",
                 Typeface.BOLD
             )
-            setPadding(16, 17, 16, 17)
-            background = makeBackground(
-                Color.rgb(43, 29, 24),
-                gold
-            )
-            elevation = 5f
-            setOnClickListener { action() }
+            setPadding(18, 19, 18, 19)
+
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(
+                    Color.rgb(28, 75, 145),
+                    Color.rgb(82, 48, 155)
+                )
+            ).apply {
+                cornerRadius = 24f
+                setStroke(2, cyan)
+            }
+
+            elevation = 12f
+            isClickable = true
+            isFocusable = true
+
+            setOnClickListener {
+                animatePress(this)
+                action()
+            }
         }
 
         val params = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        params.setMargins(0, 6, 0, 6)
+        params.setMargins(0, 8, 0, 8)
         root.addView(b, params)
     }
 
@@ -157,7 +225,7 @@ class MainActivity : Activity() {
             textSize = 16f
             setTextColor(white)
             setHintTextColor(muted)
-            setPadding(16, 13, 16, 13)
+            setPadding(18, 16, 18, 16)
 
             inputType = if (number) {
                 InputType.TYPE_CLASS_NUMBER
@@ -165,13 +233,16 @@ class MainActivity : Activity() {
                 InputType.TYPE_CLASS_TEXT
             }
 
-            background = makeBackground(card)
+            background = makeBackground(
+                Color.rgb(24, 31, 52),
+                blue
+            )
 
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(0, 7, 0, 9)
+            params.setMargins(0, 8, 0, 10)
             root.addView(this, params)
         }
     }
@@ -183,11 +254,23 @@ class MainActivity : Activity() {
             root.addView(title(header))
         }
 
-        setContentView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(black)
             addView(root)
-        })
+        }
+
+        setContentView(scroll)
+
+        root.alpha = 0f
+        root.translationY = 25f
+
+        root.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(350)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .start()
     }
 
     private fun msg(message: String) {
@@ -204,7 +287,31 @@ class MainActivity : Activity() {
     }
 
     private fun addInfo(text: String) {
-        root.addView(title(text))
+        val info = TextView(this).apply {
+            this.text = text
+            textSize = 15f
+            setTextColor(white)
+            typeface = Typeface.create(
+                "sans-serif-medium",
+                Typeface.NORMAL
+            )
+            gravity = Gravity.CENTER
+            setPadding(18, 19, 18, 19)
+
+            background = makeBackground(
+                Color.rgb(22, 29, 48),
+                purple
+            )
+
+            elevation = 8f
+        }
+
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.setMargins(0, 7, 0, 9)
+        root.addView(info, params)
     }
 
     private fun spinner(items: List<String>): Spinner {
@@ -214,16 +321,20 @@ class MainActivity : Activity() {
                 android.R.layout.simple_spinner_dropdown_item,
                 items
             )
-            background = makeBackground(card)
+            background = makeBackground(
+                Color.rgb(24, 31, 52),
+                blue
+            )
             root.addView(this)
         }
     }
 
+    // ==============================
     // OWNER PIN SETUP
+    // ==============================
 
     private fun setupPinScreen() {
         showScreen("🏆 FITNESS STATION GYM\nCREATE OWNER PIN")
-
         addInfo("🔐 SECURE OWNER ACCESS")
 
         val pin = field("Create 4-6 digit PIN", true)
@@ -237,13 +348,14 @@ class MainActivity : Activity() {
                 prefs.edit()
                     .putString("owner_pin", hash(value))
                     .apply()
-
                 loginScreen()
             }
         }
     }
 
+    // ==============================
     // LOGIN SCREEN
+    // ==============================
 
     private fun loginScreen() {
         showScreen("")
@@ -261,7 +373,6 @@ class MainActivity : Activity() {
 
         heading.setOnClickListener {
             tapCount++
-
             if (tapCount >= 5) {
                 tapCount = 0
                 ownerLoginScreen()
@@ -296,7 +407,9 @@ class MainActivity : Activity() {
         }
     }
 
+    // ==============================
     // OWNER DASHBOARD
+    // ==============================
 
     private fun ownerDashboard() {
         showScreen("")
@@ -350,7 +463,9 @@ class MainActivity : Activity() {
         }
     }
 
+    // ==============================
     // MEMBER DATA
+    // ==============================
 
     private fun members(): List<List<String>> {
         return (prefs.getString("members", "") ?: "")
@@ -381,7 +496,9 @@ class MainActivity : Activity() {
         prefs.edit().putString("members", data).apply()
     }
 
+    // ==============================
     // ADD MEMBER
+    // ==============================
 
     private fun addMember() {
         showScreen("👤 ADD NEW MEMBER")
@@ -394,7 +511,6 @@ class MainActivity : Activity() {
         )
 
         val fee = field("Membership fee", true)
-
         val status = spinner(listOf("Paid", "Pending"))
 
         button("SAVE MEMBER") {
@@ -429,7 +545,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // ALL MEMBERS
+    // ==============================
 
     private fun memberList() {
         showScreen("👥 ALL MEMBERS")
@@ -453,7 +571,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // SEARCH MEMBER
+    // ==============================
 
     private fun searchMember() {
         showScreen("🔍 SEARCH MEMBER")
@@ -490,7 +610,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // EDIT MEMBER
+    // ==============================
 
     private fun editMember() {
         showScreen("✏️ EDIT MEMBER")
@@ -562,7 +684,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // DELETE MEMBER
+    // ==============================
 
     private fun deleteMember() {
         showScreen("🗑️ DELETE MEMBER")
@@ -598,7 +722,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // MEMBERSHIP EXPIRY
+    // ==============================
 
     private fun expiryMembers() {
         showScreen("📅 MEMBERSHIP EXPIRY")
@@ -611,6 +737,7 @@ class MainActivity : Activity() {
         }
 
         list.forEach { member ->
+
             val months = when (member[3]) {
                 "1 Month" -> 1
                 "3 Months" -> 3
@@ -653,7 +780,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // DIAMOND MANAGEMENT
+    // ==============================
 
     private fun diamondManagement() {
         showScreen("💎 DIAMOND MANAGEMENT")
@@ -666,6 +795,7 @@ class MainActivity : Activity() {
         )
 
         button("UPDATE DIAMONDS") {
+
             val list = members().map {
                 it.toMutableList()
             }.toMutableList()
@@ -690,13 +820,16 @@ class MainActivity : Activity() {
             val oldBalance = list[index][6].toIntOrNull() ?: 0
 
             if (action.selectedItemPosition == 0) {
+
                 if (oldBalance > Int.MAX_VALUE - value) {
                     msg("Diamond limit exceeded")
                     return@button
                 }
 
                 list[index][6] = (oldBalance + value).toString()
+
             } else {
+
                 if (value > oldBalance) {
                     msg("Insufficient Diamonds")
                     return@button
@@ -717,7 +850,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // DIAMOND LEADERBOARD
+    // ==============================
 
     private fun diamondLeaderboard() {
         showScreen("🏆 DIAMOND LEADERBOARD")
@@ -735,6 +870,7 @@ class MainActivity : Activity() {
         }
 
         ranking.forEachIndexed { index, member ->
+
             val medal = when (index) {
                 0 -> "🥇"
                 1 -> "🥈"
@@ -750,7 +886,9 @@ class MainActivity : Activity() {
         }
 
         button("BACK") {
+
             if (currentMember.isNotEmpty()) {
+
                 val member = members().find {
                     it[1] == currentMember
                 }
@@ -761,20 +899,27 @@ class MainActivity : Activity() {
                     currentMember = ""
                     loginScreen()
                 }
+
             } else {
                 ownerDashboard()
             }
         }
     }
 
+    // ==============================
     // MEMBER LOGIN
+    // ==============================
 
     private fun memberLogin() {
         showScreen("🔐 MEMBER LOGIN")
 
-        val mobile = field("Registered 10 digit mobile number", true)
+        val mobile = field(
+            "Registered 10 digit mobile number",
+            true
+        )
 
         button("LOGIN") {
+
             val number = mobile.text.toString().trim()
 
             val member = members().find {
@@ -792,7 +937,9 @@ class MainActivity : Activity() {
         button("BACK") { loginScreen() }
     }
 
+    // ==============================
     // MEMBER DASHBOARD
+    // ==============================
 
     private fun memberDashboard(name: String) {
         showScreen("")
@@ -831,7 +978,9 @@ class MainActivity : Activity() {
         }
     }
 
+    // ==============================
     // ATTENDANCE DATA
+    // ==============================
 
     private fun attendance(): List<List<String>> {
         return (prefs.getString("attendance", "") ?: "")
@@ -867,12 +1016,15 @@ class MainActivity : Activity() {
         ).format(Date())
 
         val alreadyMarked = attendance().any { record ->
+
             record.size >= 4 &&
             record[1] == mobile &&
             SimpleDateFormat(
                 "yyyyMMdd",
                 Locale.US
-            ).format(Date(record[0].toLongOrNull() ?: 0L)) == today
+            ).format(
+                Date(record[0].toLongOrNull() ?: 0L)
+            ) == today
         }
 
         if (alreadyMarked) {
@@ -891,7 +1043,9 @@ class MainActivity : Activity() {
         msg("Attendance marked successfully!")
     }
 
+    // ==============================
     // MANUAL ATTENDANCE
+    // ==============================
 
     private fun manualAttendance() {
         showScreen("📋 MANUAL ATTENDANCE")
@@ -899,6 +1053,7 @@ class MainActivity : Activity() {
         val mobile = field("Member mobile number", true)
 
         button("MARK ATTENDANCE") {
+
             val number = mobile.text.toString().trim()
 
             if (number.length != 10) {
@@ -913,9 +1068,12 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // QR SCANNER
+    // ==============================
 
     private fun scanQr(memberMobile: String) {
+
         GmsBarcodeScanning.getClient(this)
             .startScan()
             .addOnSuccessListener { barcode ->
@@ -928,14 +1086,19 @@ class MainActivity : Activity() {
                 }
 
                 if (memberMobile.isNotEmpty()) {
+
                     markAttendance(memberMobile, "QR")
+
                     val member = members().find {
                         it[1] == memberMobile
                     }
+
                     if (member != null) {
                         memberDashboard(member[2])
                     }
+
                 } else {
+
                     val input = EditText(this).apply {
                         hint = "Member mobile number"
                         inputType = InputType.TYPE_CLASS_NUMBER
@@ -947,7 +1110,9 @@ class MainActivity : Activity() {
                         .setView(input)
                         .setNegativeButton("CANCEL", null)
                         .setPositiveButton("MARK") { _, _ ->
+
                             val number = input.text.toString().trim()
+
                             if (number.length == 10) {
                                 markAttendance(number, "QR")
                             } else {
@@ -962,7 +1127,9 @@ class MainActivity : Activity() {
             }
     }
 
+    // ==============================
     // ATTENDANCE HISTORY
+    // ==============================
 
     private fun history() {
         showScreen("📋 ATTENDANCE HISTORY")
@@ -976,7 +1143,9 @@ class MainActivity : Activity() {
         }
 
         records.forEach { record ->
+
             if (record.size >= 4) {
+
                 val date = SimpleDateFormat(
                     "dd-MM-yyyy  hh:mm a",
                     Locale.getDefault()
@@ -996,7 +1165,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // MEMBER ATTENDANCE HISTORY
+    // ==============================
 
     private fun memberHistory() {
         showScreen("📋 MY ATTENDANCE")
@@ -1014,6 +1185,7 @@ class MainActivity : Activity() {
         }
 
         records.forEach { record ->
+
             val date = SimpleDateFormat(
                 "dd-MM-yyyy  hh:mm a",
                 Locale.getDefault()
@@ -1028,6 +1200,7 @@ class MainActivity : Activity() {
         }
 
         button("BACK") {
+
             val member = members().find {
                 it[1] == currentMember
             }
@@ -1041,13 +1214,16 @@ class MainActivity : Activity() {
         }
     }
 
+    // ==============================
     // QR INFORMATION
+    // ==============================
 
     private fun qrInfo() {
         showScreen("📷 QR ATTENDANCE INFO")
 
         addInfo(
-            "GYM QR CODE TEXT\n\n$GYM_QR\n\n" +
+            "GYM QR CODE TEXT\n\n" +
+            "$GYM_QR\n\n" +
             "Is exact text ka QR code use karein."
         )
 
@@ -1058,12 +1234,16 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ==============================
     // BACKUP
+    // ==============================
 
     private fun createBackup() {
+
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
+
             putExtra(
                 Intent.EXTRA_TITLE,
                 "FitnessStationGym_Backup.json"
@@ -1073,9 +1253,12 @@ class MainActivity : Activity() {
         startActivityForResult(intent, BACKUP_REQUEST)
     }
 
+    // ==============================
     // RESTORE
+    // ==============================
 
     private fun restoreBackup() {
+
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
@@ -1106,7 +1289,12 @@ class MainActivity : Activity() {
     private fun saveBackupFile(uri: Uri) {
         try {
             val backup = JSONObject()
-            backup.put("app", "FITNESS_STATION_GYM_BACKUP")
+
+            backup.put(
+                "app",
+                "FITNESS_STATION_GYM_BACKUP"
+            )
+
             backup.put("version", 1)
             backup.put("data", JSONObject(prefs.all))
 
@@ -1119,6 +1307,7 @@ class MainActivity : Activity() {
             }
 
             msg("Backup saved successfully!")
+
         } catch (e: Exception) {
             msg("Backup failed: ${e.message}")
         }
@@ -1126,6 +1315,7 @@ class MainActivity : Activity() {
 
     private fun restoreBackupFile(uri: Uri) {
         try {
+
             val jsonText = contentResolver
                 .openInputStream(uri)
                 ?.bufferedReader()
@@ -1156,6 +1346,7 @@ class MainActivity : Activity() {
             val keys = data.keys()
 
             while (keys.hasNext()) {
+
                 val key = keys.next()
                 val value = data.opt(key)
 
@@ -1166,11 +1357,14 @@ class MainActivity : Activity() {
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
                     is Double -> editor.putFloat(key, value.toFloat())
+
                     is org.json.JSONArray -> {
                         val set = mutableSetOf<String>()
+
                         for (i in 0 until value.length()) {
                             set.add(value.optString(i))
                         }
+
                         editor.putStringSet(key, set)
                     }
                 }
