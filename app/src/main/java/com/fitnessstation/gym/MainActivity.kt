@@ -7,11 +7,13 @@ import android.graphics.Color
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
+import android.app.AlertDialog
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.Calendar
 
 class MainActivity : Activity() {
 
@@ -123,13 +125,15 @@ class MainActivity : Activity() {
         }
     }
 
-    // Hidden Owner Login: title par 5 taps
+    // HIDDEN OWNER LOGIN: TITLE PAR 5 TAPS
+
     private fun loginScreen() {
         showScreen("")
 
         val heading = title(
             "FITNESS STATION GYM\nUNLEASH YOUR BEAST"
         )
+
         root.addView(heading)
 
         var tapCount = 0
@@ -167,22 +171,50 @@ class MainActivity : Activity() {
         }
     }
 
+    // OWNER DASHBOARD
+
     private fun ownerDashboard() {
-        showScreen("OWNER DASHBOARD")
+        showScreen("")
 
-        button("ADD MEMBER") { addMember() }
-        button("ALL MEMBERS") { memberList() }
-        button("MANUAL ATTENDANCE") { manualAttendance() }
-        button("ATTENDANCE HISTORY") { history() }
+        root.addView(title("FITNESS STATION GYM"))
+        root.addView(title("👑 OWNER DASHBOARD"))
+        root.addView(title("UNLEASH YOUR BEAST"))
 
-        button("QR ATTENDANCE INFO") {
-            qrInfo()
-        }
+        button("＋  ADD MEMBER") { addMember() }
+        button("◈  ALL MEMBERS") { memberList() }
+        button("⌕  SEARCH MEMBER") { searchMember() }
+        button("✎  EDIT MEMBER") { editMember() }
+        button("✕  DELETE MEMBER") { deleteMember() }
+        button("⏳  MEMBERSHIP EXPIRY") { expiryMembers() }
+
+        button("▣  MANUAL ATTENDANCE") { manualAttendance() }
+        button("◉  ATTENDANCE HISTORY") { history() }
+        button("▦  QR ATTENDANCE INFO") { qrInfo() }
 
         button("LOGOUT") {
             loginScreen()
         }
     }
+
+    // MEMBER DATA
+
+    private fun members(): List<List<String>> {
+        return (prefs.getString("members", "") ?: "")
+            .lines()
+            .filter { it.isNotBlank() }
+            .map { it.split("|") }
+            .filter { it.size >= 6 }
+    }
+
+    private fun saveMembers(list: List<List<String>>) {
+        val data = list.joinToString("\n") {
+            it.joinToString("|")
+        }
+
+        prefs.edit().putString("members", data).apply()
+    }
+
+    // ADD MEMBER
 
     private fun addMember() {
         showScreen("ADD NEW MEMBER")
@@ -212,13 +244,13 @@ class MainActivity : Activity() {
             val n = name.text.toString().trim()
             val m = mobile.text.toString().trim()
 
-            if (n.isEmpty() || m.length < 10) {
-                msg("Name aur valid mobile number bharo")
+            if (n.isEmpty() || m.length != 10) {
+                msg("Name aur 10 digit mobile number bharo")
                 return@button
             }
 
             if (members().any { it[1] == m }) {
-                msg("Ye mobile number already registered hai")
+                msg("Mobile number already registered hai")
                 return@button
             }
 
@@ -229,14 +261,9 @@ class MainActivity : Activity() {
                 plan.selectedItem.toString(),
                 fee.text.toString(),
                 status.selectedItem.toString()
-            ).joinToString("|")
+            )
 
-            val old = prefs.getString("members", "") ?: ""
-
-            prefs.edit().putString(
-                "members",
-                if (old.isEmpty()) record else "$old\n$record"
-            ).apply()
+            saveMembers(members() + listOf(record))
 
             msg("Member saved successfully")
             ownerDashboard()
@@ -245,13 +272,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    private fun members(): List<List<String>> {
-        return (prefs.getString("members", "") ?: "")
-            .lines()
-            .filter { it.isNotBlank() }
-            .map { it.split("|") }
-            .filter { it.size >= 6 }
-    }
+    // ALL MEMBERS
 
     private fun memberList() {
         showScreen("ALL MEMBERS")
@@ -274,6 +295,220 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // SEARCH MEMBER
+
+    private fun searchMember() {
+        showScreen("SEARCH MEMBER")
+
+        val query = field("Enter name or mobile number")
+
+        button("SEARCH") {
+            val q = query.text.toString().trim().lowercase()
+
+            if (q.isEmpty()) {
+                msg("Search details bharo")
+                return@button
+            }
+
+            val results = members().filter {
+                it[1].contains(q) || it[2].lowercase().contains(q)
+            }
+
+            if (results.isEmpty()) {
+                msg("Member nahi mila")
+            } else {
+                results.forEach {
+                    root.addView(
+                        title(
+                            "${it[2]}\n${it[1]}\n${it[3]}" +
+                            "\nFee: ${it[4]} | ${it[5]}"
+                        )
+                    )
+                }
+            }
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // EDIT MEMBER
+
+    private fun editMember() {
+        showScreen("EDIT MEMBER")
+
+        val mobile = field("Member mobile number", true)
+
+        button("FIND MEMBER") {
+            val list = members().toMutableList()
+            val number = mobile.text.toString().trim()
+
+            val index = list.indexOfFirst {
+                it[1] == number
+            }
+
+            if (index == -1) {
+                msg("Member nahi mila")
+                return@button
+            }
+
+            val old = list[index]
+
+            showScreen("UPDATE MEMBER")
+
+            val name = field("Member name")
+            name.setText(old[2])
+
+            val fee = field("Membership fee", true)
+            fee.setText(old[4])
+
+            val plans = listOf(
+                "1 Month", "3 Months", "6 Months", "12 Months"
+            )
+
+            val plan = Spinner(this)
+            plan.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                plans
+            )
+            plan.setSelection(plans.indexOf(old[3]).coerceAtLeast(0))
+            root.addView(plan)
+
+            val status = Spinner(this)
+            status.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Paid", "Pending")
+            )
+            status.setSelection(
+                if (old[5] == "Pending") 1 else 0
+            )
+            root.addView(status)
+
+            button("SAVE CHANGES") {
+                val updatedName = name.text.toString().trim()
+
+                if (updatedName.isEmpty()) {
+                    msg("Name required hai")
+                    return@button
+                }
+
+                list[index] = listOf(
+                    old[0],
+                    old[1],
+                    updatedName,
+                    plan.selectedItem.toString(),
+                    fee.text.toString(),
+                    status.selectedItem.toString()
+                )
+
+                saveMembers(list)
+
+                msg("Member updated successfully")
+                ownerDashboard()
+            }
+
+            button("BACK") { ownerDashboard() }
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // DELETE MEMBER
+
+    private fun deleteMember() {
+        showScreen("DELETE MEMBER")
+
+        val mobile = field("Member mobile number", true)
+
+        button("DELETE MEMBER") {
+            val number = mobile.text.toString().trim()
+            val list = members().toMutableList()
+
+            val member = list.find {
+                it[1] == number
+            }
+
+            if (member == null) {
+                msg("Member nahi mila")
+                return@button
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle("Delete Member")
+                .setMessage("Delete ${member[2]}?")
+                .setNegativeButton("CANCEL", null)
+                .setPositiveButton("DELETE") { _, _ ->
+                    list.remove(member)
+                    saveMembers(list)
+                    msg("Member deleted")
+                    ownerDashboard()
+                }
+                .show()
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // MEMBERSHIP EXPIRY
+
+    private fun expiryMembers() {
+        showScreen("MEMBERSHIP EXPIRY")
+
+        val today = Calendar.getInstance()
+
+        val list = members()
+
+        if (list.isEmpty()) {
+            root.addView(title("No members found"))
+        }
+
+        list.forEach { member ->
+            val months = when (member[3]) {
+                "1 Month" -> 1
+                "3 Months" -> 3
+                "6 Months" -> 6
+                "12 Months" -> 12
+                else -> 1
+            }
+
+            val expiry = Calendar.getInstance()
+
+            expiry.timeInMillis =
+                member[0].toLongOrNull()
+                    ?: System.currentTimeMillis()
+
+            expiry.add(Calendar.MONTH, months)
+
+            val days = (
+                (expiry.timeInMillis - today.timeInMillis) /
+                (24 * 60 * 60 * 1000)
+            ).toInt()
+
+            val status = when {
+                days < 0 -> "EXPIRED"
+                days <= 7 -> "EXPIRING SOON"
+                else -> "ACTIVE"
+            }
+
+            val date = SimpleDateFormat(
+                "dd-MM-yyyy",
+                Locale.US
+            ).format(expiry.time)
+
+            root.addView(
+                title(
+                    "${member[2]}\n${member[1]}" +
+                    "\nExpiry: $date\n$status"
+                )
+            )
+        }
+
+        button("BACK") { ownerDashboard() }
+    }
+
+    // MEMBER LOGIN
+
     private fun memberLogin() {
         showScreen("MEMBER LOGIN")
 
@@ -281,7 +516,10 @@ class MainActivity : Activity() {
 
         button("LOGIN") {
             val number = mobile.text.toString().trim()
-            val member = members().find { it[1] == number }
+
+            val member = members().find {
+                it[1] == number
+            }
 
             if (member == null) {
                 msg("Member nahi mila. Owner se contact karein.")
@@ -294,10 +532,13 @@ class MainActivity : Activity() {
         button("BACK") { loginScreen() }
     }
 
+    // MEMBER DASHBOARD
+
     private fun memberDashboard(name: String) {
         showScreen("MEMBER DASHBOARD")
 
         root.addView(title("Welcome, $name"))
+        root.addView(title("FITNESS STATION GYM"))
 
         button("MY ATTENDANCE") {
             showScreen("MY ATTENDANCE")
@@ -330,6 +571,8 @@ class MainActivity : Activity() {
         }
     }
 
+    // QR SCANNER
+
     private fun scanGymQr() {
         if (currentMember.isEmpty()) {
             msg("Please login first")
@@ -360,6 +603,8 @@ class MainActivity : Activity() {
         }
     }
 
+    // MARK QR ATTENDANCE
+
     private fun markQrAttendance() {
         val number = currentMember
 
@@ -371,8 +616,8 @@ class MainActivity : Activity() {
         val already = attendance().any {
             val p = it.split("|")
             p.size >= 3 &&
-                p[1] == number &&
-                p[2] == today()
+            p[1] == number &&
+            p[2] == today()
         }
 
         if (already) {
@@ -393,6 +638,8 @@ class MainActivity : Activity() {
         msg("QR Attendance Successful!")
     }
 
+    // ATTENDANCE DATA
+
     private fun attendance(): List<String> {
         return (prefs.getString("attendance", "") ?: "")
             .lines()
@@ -406,6 +653,8 @@ class MainActivity : Activity() {
         ).format(Date())
     }
 
+    // MANUAL ATTENDANCE
+
     private fun manualAttendance() {
         showScreen("MANUAL ATTENDANCE")
 
@@ -413,7 +662,10 @@ class MainActivity : Activity() {
 
         button("MARK PRESENT") {
             val number = mobile.text.toString().trim()
-            val member = members().find { it[1] == number }
+
+            val member = members().find {
+                it[1] == number
+            }
 
             if (member == null) {
                 msg("Member nahi mila")
@@ -423,8 +675,8 @@ class MainActivity : Activity() {
             val already = attendance().any {
                 val p = it.split("|")
                 p.size >= 3 &&
-                    p[1] == number &&
-                    p[2] == today()
+                p[1] == number &&
+                p[2] == today()
             }
 
             if (already) {
@@ -447,6 +699,8 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
+    // ATTENDANCE HISTORY
+
     private fun history() {
         showScreen("ATTENDANCE HISTORY")
 
@@ -457,11 +711,25 @@ class MainActivity : Activity() {
         }
 
         records.forEach {
-            root.addView(title(it.replace("|", "   ")))
+            val p = it.split("|")
+
+            if (p.size >= 3) {
+                val member = members().find {
+                    m -> m[1] == p[1]
+                }
+
+                val name = member?.get(2) ?: "Deleted Member"
+
+                root.addView(
+                    title("$name\n${p[1]}\n${p[2]}")
+                )
+            }
         }
 
         button("BACK") { ownerDashboard() }
     }
+
+    // QR INFORMATION
 
     private fun qrInfo() {
         showScreen("GYM QR INFORMATION")
