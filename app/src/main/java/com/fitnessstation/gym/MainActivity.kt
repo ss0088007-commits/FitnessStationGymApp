@@ -58,9 +58,7 @@ class MainActivity : Activity() {
         splashScreen()
     }
 
-    // =========================
     // SPLASH SCREEN
-    // =========================
 
     private fun splashScreen() {
         showScreen("")
@@ -74,9 +72,7 @@ class MainActivity : Activity() {
 
         root.addView(
             logo,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 150
-            )
+            LinearLayout.LayoutParams(-1, 150)
         )
 
         val name = TextView(this).apply {
@@ -113,9 +109,7 @@ class MainActivity : Activity() {
         }, 1500)
     }
 
-    // =========================
     // UI DESIGN
-    // =========================
 
     private fun background(): GradientDrawable {
         return GradientDrawable(
@@ -180,6 +174,7 @@ class MainActivity : Activity() {
                 "sans-serif-black", Typeface.BOLD
             )
             setPadding(15, 25, 15, 25)
+
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(
@@ -190,11 +185,10 @@ class MainActivity : Activity() {
                 cornerRadius = 26f
                 setStroke(2, green)
             }
+
             elevation = 12f
 
-            val p = LinearLayout.LayoutParams(
-                -1, -2
-            )
+            val p = LinearLayout.LayoutParams(-1, -2)
             p.setMargins(0, 5, 0, 15)
             layoutParams = p
         }
@@ -233,6 +227,7 @@ class MainActivity : Activity() {
                 "sans-serif-black", Typeface.BOLD
             )
             setPadding(16, 18, 16, 18)
+
             background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(
@@ -242,6 +237,7 @@ class MainActivity : Activity() {
             ).apply {
                 cornerRadius = 23f
             }
+
             elevation = 10f
             isClickable = true
             isFocusable = true
@@ -275,11 +271,13 @@ class MainActivity : Activity() {
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(16, 14, 16, 14)
+
             inputType = if (number) {
                 InputType.TYPE_CLASS_NUMBER
             } else {
                 InputType.TYPE_CLASS_TEXT
             }
+
             background = panel()
         }
 
@@ -317,9 +315,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // =========================
     // OWNER PIN
-    // =========================
 
     private fun setupPinScreen() {
         showScreen("CREATE OWNER PIN")
@@ -352,6 +348,7 @@ class MainActivity : Activity() {
         addInfo("💚 TRAIN HARD • STAY STRONG")
 
         var taps = 0
+
         heading.setOnClickListener {
             taps++
             if (taps >= 5) {
@@ -385,9 +382,7 @@ class MainActivity : Activity() {
         button("BACK") { loginScreen() }
     }
 
-    // =========================
     // MEMBER DATA
-    // =========================
 
     private fun members(): List<MutableList<String>> {
         return (prefs.getString("members", "") ?: "")
@@ -406,12 +401,11 @@ class MainActivity : Activity() {
             while (copy.size < 7) copy.add("0")
             copy.joinToString("|")
         }
+
         prefs.edit().putString("members", data).apply()
     }
 
-    // =========================
     // OWNER DASHBOARD
-    // =========================
 
     private fun ownerDashboard() {
         showScreen("")
@@ -467,18 +461,18 @@ class MainActivity : Activity() {
         }
     }
 
-    // =========================
     // ADD MEMBER
-    // =========================
 
     private fun addMember() {
         showScreen("ADD NEW MEMBER")
 
         val name = field("Member name")
         val mobile = field("10 digit mobile number", true)
+
         val plan = spinner(
             listOf("1 Month", "3 Months", "6 Months", "12 Months")
         )
+
         val fee = field("Membership fee", true)
         val status = spinner(listOf("Paid", "Pending"))
 
@@ -506,7 +500,9 @@ class MainActivity : Activity() {
                 "0"
             )
 
-            saveMembers(members() + record)
+            // FIXED KOTLIN TYPE MISMATCH
+            saveMembers(members() + listOf(record.toList()))
+
             msg("Member saved successfully")
             ownerDashboard()
         }
@@ -514,9 +510,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // ALL MEMBERS
-    // =========================
 
     private fun memberList() {
         showScreen("ALL MEMBERS")
@@ -537,9 +531,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // SEARCH MEMBER
-    // =========================
 
     private fun searchMember() {
         showScreen("SEARCH MEMBER")
@@ -547,6 +539,7 @@ class MainActivity : Activity() {
 
         button("SEARCH") {
             val q = query.text.toString().trim().lowercase()
+
             val results = members().filter {
                 it[1].contains(q) || it[2].lowercase().contains(q)
             }
@@ -555,7 +548,9 @@ class MainActivity : Activity() {
                 msg("Member nahi mila")
             } else {
                 results.forEach {
-                    addInfo("${it[2]}\n${it[1]}\n${it[3]}\nDiamonds: ${it[6]}")
+                    addInfo(
+                        "${it[2]}\n${it[1]}\n${it[3]}\nDiamonds: ${it[6]}"
+                    )
                 }
             }
         }
@@ -563,9 +558,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // EDIT MEMBER
-    // =========================
 
     private fun editMember() {
         showScreen("EDIT MEMBER")
@@ -573,6 +566,7 @@ class MainActivity : Activity() {
 
         button("FIND MEMBER") {
             val list = members()
+
             val index = list.indexOfFirst {
                 it[1] == mobile.text.toString().trim()
             }
@@ -594,6 +588,7 @@ class MainActivity : Activity() {
             val plans = listOf(
                 "1 Month", "3 Months", "6 Months", "12 Months"
             )
+
             val plan = spinner(plans)
             plan.setSelection(plans.indexOf(old[3]).coerceAtLeast(0))
 
@@ -607,6 +602,7 @@ class MainActivity : Activity() {
                 }
 
                 val updated = list.toMutableList()
+
                 updated[index] = old.toMutableList().apply {
                     this[2] = name.text.toString().trim()
                     this[3] = plan.selectedItem.toString()
@@ -625,9 +621,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // DELETE MEMBER
-    // =========================
 
     private fun deleteMember() {
         showScreen("DELETE MEMBER")
@@ -635,6 +629,7 @@ class MainActivity : Activity() {
 
         button("DELETE") {
             val list = members().toMutableList()
+
             val member = list.find {
                 it[1] == mobile.text.toString().trim()
             }
@@ -660,9 +655,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // MEMBERSHIP EXPIRY
-    // =========================
 
     private fun expiryMembers() {
         showScreen("MEMBERSHIP EXPIRY")
@@ -678,8 +671,10 @@ class MainActivity : Activity() {
             }
 
             val expiry = Calendar.getInstance()
+
             expiry.timeInMillis =
                 member[0].toLongOrNull() ?: System.currentTimeMillis()
+
             expiry.add(Calendar.MONTH, months)
 
             val days = (
@@ -697,32 +692,31 @@ class MainActivity : Activity() {
                 "dd-MM-yyyy", Locale.US
             ).format(expiry.time)
 
-            addInfo(
-                "${member[2]}\nExpiry: $date\n$status"
-            )
+            addInfo("${member[2]}\nExpiry: $date\n$status")
         }
 
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // DIAMONDS
-    // =========================
 
     private fun diamondManagement() {
         showScreen("DIAMOND MANAGEMENT")
 
         val mobile = field("Member mobile number", true)
         val amount = field("Diamond amount", true)
+
         val action = spinner(
             listOf("ADD DIAMONDS", "DEDUCT DIAMONDS")
         )
 
         button("UPDATE DIAMONDS") {
             val list = members()
+
             val index = list.indexOfFirst {
                 it[1] == mobile.text.toString().trim()
             }
+
             val value = amount.text.toString().toIntOrNull()
 
             if (index < 0) {
@@ -735,7 +729,10 @@ class MainActivity : Activity() {
                 return@button
             }
 
-            val updated = list.map { it.toMutableList() }.toMutableList()
+            val updated = list.map {
+                it.toMutableList()
+            }.toMutableList()
+
             val old = updated[index][6].toIntOrNull() ?: 0
 
             if (action.selectedItemPosition == 0) {
@@ -743,12 +740,14 @@ class MainActivity : Activity() {
                     msg("Diamond limit exceeded")
                     return@button
                 }
+
                 updated[index][6] = (old + value).toString()
             } else {
                 if (value > old) {
                     msg("Insufficient Diamonds")
                     return@button
                 }
+
                 updated[index][6] = (old - value).toString()
             }
 
@@ -767,7 +766,9 @@ class MainActivity : Activity() {
         val ranking = members().sortedWith(
             compareByDescending<MutableList<String>> {
                 it[6].toIntOrNull() ?: 0
-            }.thenBy { it[2].lowercase() }
+            }.thenBy {
+                it[2].lowercase()
+            }
         )
 
         if (ranking.isEmpty()) addInfo("No members found")
@@ -792,15 +793,19 @@ class MainActivity : Activity() {
                 val member = members().find {
                     it[1] == currentMember
                 }
-                if (member != null) memberDashboard(member[2])
-                else loginScreen()
-            } else ownerDashboard()
+
+                if (member != null) {
+                    memberDashboard(member[2])
+                } else {
+                    loginScreen()
+                }
+            } else {
+                ownerDashboard()
+            }
         }
     }
 
-    // =========================
     // MEMBER LOGIN
-    // =========================
 
     private fun memberLogin() {
         showScreen("MEMBER LOGIN")
@@ -821,9 +826,7 @@ class MainActivity : Activity() {
         button("BACK") { loginScreen() }
     }
 
-    // =========================
     // MEMBER DASHBOARD
-    // =========================
 
     private fun memberDashboard(name: String) {
         val member = members().find {
@@ -874,9 +877,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // =========================
     // ATTENDANCE
-    // =========================
 
     private fun attendance(): List<List<String>> {
         return (prefs.getString("attendance", "") ?: "")
@@ -888,7 +889,9 @@ class MainActivity : Activity() {
     private fun saveAttendance(list: List<List<String>>) {
         prefs.edit().putString(
             "attendance",
-            list.joinToString("\n") { it.joinToString("|") }
+            list.joinToString("\n") {
+                it.joinToString("|")
+            }
         ).apply()
     }
 
@@ -934,10 +937,12 @@ class MainActivity : Activity() {
 
         button("MARK ATTENDANCE") {
             val number = mobile.text.toString().trim()
+
             if (number.length != 10) {
                 msg("10 digit mobile number bharo")
                 return@button
             }
+
             markAttendance(number, "Manual")
             ownerDashboard()
         }
@@ -956,10 +961,14 @@ class MainActivity : Activity() {
 
                 if (memberMobile.isNotEmpty()) {
                     markAttendance(memberMobile, "QR")
+
                     val member = members().find {
                         it[1] == memberMobile
                     }
-                    if (member != null) memberDashboard(member[2])
+
+                    if (member != null) {
+                        memberDashboard(member[2])
+                    }
                 } else {
                     val input = EditText(this).apply {
                         hint = "Member mobile number"
@@ -972,9 +981,12 @@ class MainActivity : Activity() {
                         .setNegativeButton("CANCEL", null)
                         .setPositiveButton("MARK") { _, _ ->
                             val number = input.text.toString().trim()
+
                             if (number.length == 10) {
                                 markAttendance(number, "QR")
-                            } else msg("Invalid mobile number")
+                            } else {
+                                msg("Invalid mobile number")
+                            }
                         }
                         .show()
                 }
@@ -1012,8 +1024,12 @@ class MainActivity : Activity() {
         showScreen("MY ATTENDANCE")
 
         val records = attendance()
-            .filter { it.size >= 4 && it[1] == currentMember }
-            .sortedByDescending { it[0].toLongOrNull() ?: 0L }
+            .filter {
+                it.size >= 4 && it[1] == currentMember
+            }
+            .sortedByDescending {
+                it[0].toLongOrNull() ?: 0L
+            }
 
         if (records.isEmpty()) addInfo("No attendance found")
 
@@ -1021,19 +1037,24 @@ class MainActivity : Activity() {
             val date = SimpleDateFormat(
                 "dd-MM-yyyy hh:mm a", Locale.getDefault()
             ).format(Date(it[0].toLongOrNull() ?: 0L))
+
             addInfo("$date\n${it[3]}")
         }
 
         button("BACK") {
-            val member = members().find { it[1] == currentMember }
-            if (member != null) memberDashboard(member[2])
-            else loginScreen()
+            val member = members().find {
+                it[1] == currentMember
+            }
+
+            if (member != null) {
+                memberDashboard(member[2])
+            } else {
+                loginScreen()
+            }
         }
     }
 
-    // =========================
     // ATTENDANCE CALENDAR
-    // =========================
 
     private fun attendanceCalendar() {
         showScreen("ATTENDANCE CALENDAR")
@@ -1042,6 +1063,7 @@ class MainActivity : Activity() {
 
         val calendar = CalendarView(this)
         calendar.setBackgroundColor(card)
+
         calendar.setOnDateChangeListener { _, year, month, day ->
             val selected = Calendar.getInstance()
             selected.set(year, month, day)
@@ -1080,60 +1102,96 @@ class MainActivity : Activity() {
 
         button("BACK") {
             if (currentMember.isNotEmpty()) {
-                val m = members().find { it[1] == currentMember }
-                if (m != null) memberDashboard(m[2])
-                else loginScreen()
-            } else ownerDashboard()
+                val m = members().find {
+                    it[1] == currentMember
+                }
+
+                if (m != null) {
+                    memberDashboard(m[2])
+                } else {
+                    loginScreen()
+                }
+            } else {
+                ownerDashboard()
+            }
         }
     }
 
-    // =========================
     // WORKOUT LIBRARY
-    // =========================
 
     private fun workoutLibrary() {
         showScreen("WORKOUT LIBRARY")
 
-        addInfo("💪 CHEST DAY\nBench Press - 4 x 8\nIncline Dumbbell Press - 3 x 12\nCable Fly - 3 x 12\nPush Ups - 3 x 15")
+        addInfo(
+            "💪 CHEST DAY\nBench Press - 4 x 8\n" +
+            "Incline Dumbbell Press - 3 x 12\n" +
+            "Cable Fly - 3 x 12\nPush Ups - 3 x 15"
+        )
 
-        addInfo("🏋️ BACK DAY\nLat Pulldown - 4 x 10\nBarbell Row - 4 x 8\nSeated Cable Row - 3 x 12\nDeadlift - 3 x 5")
+        addInfo(
+            "🏋️ BACK DAY\nLat Pulldown - 4 x 10\n" +
+            "Barbell Row - 4 x 8\n" +
+            "Seated Cable Row - 3 x 12\nDeadlift - 3 x 5"
+        )
 
-        addInfo("🦵 LEG DAY\nSquats - 4 x 8\nLeg Press - 3 x 12\nLeg Curl - 3 x 12\nCalf Raises - 4 x 15")
+        addInfo(
+            "🦵 LEG DAY\nSquats - 4 x 8\n" +
+            "Leg Press - 3 x 12\nLeg Curl - 3 x 12\n" +
+            "Calf Raises - 4 x 15"
+        )
 
-        addInfo("💪 SHOULDER DAY\nOverhead Press - 4 x 8\nLateral Raises - 3 x 12\nFront Raises - 3 x 12\nReverse Fly - 3 x 12")
+        addInfo(
+            "💪 SHOULDER DAY\nOverhead Press - 4 x 8\n" +
+            "Lateral Raises - 3 x 12\nFront Raises - 3 x 12\n" +
+            "Reverse Fly - 3 x 12"
+        )
 
-        addInfo("🔥 ARM DAY\nBarbell Curl - 3 x 10\nHammer Curl - 3 x 12\nTriceps Pushdown - 3 x 12\nClose Grip Push Ups - 3 x 12")
+        addInfo(
+            "🔥 ARM DAY\nBarbell Curl - 3 x 10\n" +
+            "Hammer Curl - 3 x 12\nTriceps Pushdown - 3 x 12\n" +
+            "Close Grip Push Ups - 3 x 12"
+        )
 
-        addInfo("NOTE: Apni strength aur fitness level ke hisaab se weight choose karein. Zarurat par trainer ki guidance lein.")
+        addInfo(
+            "NOTE: Apni strength aur fitness level ke hisaab se " +
+            "weight choose karein. Zarurat par trainer ki guidance lein."
+        )
 
         button("BACK") {
             if (currentMember.isNotEmpty()) {
-                val m = members().find { it[1] == currentMember }
-                if (m != null) memberDashboard(m[2])
-                else loginScreen()
-            } else ownerDashboard()
+                val m = members().find {
+                    it[1] == currentMember
+                }
+
+                if (m != null) {
+                    memberDashboard(m[2])
+                } else {
+                    loginScreen()
+                }
+            } else {
+                ownerDashboard()
+            }
         }
     }
 
-    // =========================
     // YOUTUBE ONLINE MUSIC
-    // =========================
 
     private fun youtubeMusic() {
-        val url = "https://www.youtube.com/results?search_query=gym+workout+motivation+music"
+        val url =
+            "https://www.youtube.com/results?search_query=gym+workout+motivation+music"
 
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse(url)
+            )
             startActivity(intent)
         } catch (e: Exception) {
             msg("YouTube open nahi ho saka")
         }
     }
 
-    // =========================
-    // TRAINER MANAGEMENT
-    // OWNER ONLY
-    // =========================
+    // TRAINER MANAGEMENT - OWNER ONLY
 
     private fun trainers(): List<String> {
         return (prefs.getString("trainers", "") ?: "")
@@ -1174,9 +1232,14 @@ class MainActivity : Activity() {
 
             val delete = Button(this).apply {
                 text = "DELETE"
+
                 setOnClickListener {
                     val updated = trainers().toMutableList()
-                    updated.removeAt(index)
+
+                    if (index in updated.indices) {
+                        updated.removeAt(index)
+                    }
+
                     saveTrainers(updated)
                     trainerManagement()
                 }
@@ -1186,17 +1249,20 @@ class MainActivity : Activity() {
                 name,
                 LinearLayout.LayoutParams(0, -2, 1f)
             )
+
             row.addView(delete)
 
             root.addView(
                 row,
                 LinearLayout.LayoutParams(-1, -2)
             )
+
             spacing()
         }
 
         button("ADD TRAINER") {
             showScreen("ADD TRAINER")
+
             val name = field("Trainer name")
             val phone = field("Trainer mobile number", true)
 
@@ -1220,30 +1286,35 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // =========================
     // QR INFO
-    // =========================
 
     private fun qrInfo() {
         showScreen("QR ATTENDANCE INFO")
+
         addInfo("GYM QR TEXT\n\n$GYM_QR")
-        button("SCAN QR") { scanQr("") }
-        button("BACK") { ownerDashboard() }
+
+        button("SCAN QR") {
+            scanQr("")
+        }
+
+        button("BACK") {
+            ownerDashboard()
+        }
     }
 
-    // =========================
     // BACKUP
-    // =========================
 
     private fun createBackup() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
+
             putExtra(
                 Intent.EXTRA_TITLE,
                 "FitnessStationGym_Backup.json"
             )
         }
+
         startActivityForResult(intent, BACKUP_REQUEST)
     }
 
@@ -1252,6 +1323,7 @@ class MainActivity : Activity() {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
         }
+
         startActivityForResult(intent, RESTORE_REQUEST)
     }
 
@@ -1273,6 +1345,7 @@ class MainActivity : Activity() {
     private fun saveBackupFile(uri: Uri) {
         try {
             val backup = JSONObject()
+
             backup.put("app", "FITNESS_STATION_GYM_BACKUP")
             backup.put("version", 2)
             backup.put("data", JSONObject(prefs.all))
@@ -1282,6 +1355,7 @@ class MainActivity : Activity() {
             } ?: throw Exception("File open nahi hui")
 
             msg("Backup saved successfully")
+
         } catch (e: Exception) {
             msg("Backup failed: ${e.message}")
         }
@@ -1328,17 +1402,21 @@ class MainActivity : Activity() {
                     is Long -> editor.putLong(key, value)
                     is Float -> editor.putFloat(key, value)
                     is Double -> editor.putFloat(key, value.toFloat())
+
                     is org.json.JSONArray -> {
                         val set = mutableSetOf<String>()
+
                         for (i in 0 until value.length()) {
                             set.add(value.optString(i))
                         }
+
                         editor.putStringSet(key, set)
                     }
                 }
             }
 
             editor.apply()
+
             currentMember = ""
             msg("Restore successful")
             loginScreen()
