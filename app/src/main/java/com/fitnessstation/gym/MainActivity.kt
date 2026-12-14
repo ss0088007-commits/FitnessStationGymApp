@@ -8,7 +8,9 @@ import android.text.InputType
 import android.view.Gravity
 import android.widget.*
 import android.app.AlertDialog
+import android.content.Intent
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import org.json.JSONObject
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -30,6 +32,8 @@ class MainActivity : Activity() {
 
     companion object {
         private const val GYM_QR = "FITNESS_STATION_GYM_CHECKIN"
+        private const val BACKUP_REQUEST = 101
+        private const val RESTORE_REQUEST = 102
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,6 +115,8 @@ class MainActivity : Activity() {
             "%02x".format(it)
         }
     }
+
+    // OWNER PIN SETUP
 
     private fun setupPinScreen() {
         showScreen("FITNESS STATION GYM\nNEW OWNER PIN")
@@ -211,6 +217,14 @@ class MainActivity : Activity() {
 
         button("QR ATTENDANCE INFO") {
             qrInfo()
+        }
+
+        button("BACKUP DATA") {
+            createBackup()
+        }
+
+        button("RESTORE DATA") {
+            restoreBackup()
         }
 
         button("LOGOUT") {
@@ -369,7 +383,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // EDIT MEMBER - CORRECTED MUTABLE LIST
+    // EDIT MEMBER
 
     private fun editMember() {
         showScreen("EDIT MEMBER")
@@ -546,7 +560,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // DIAMOND MANAGEMENT - OWNER ONLY
+    // DIAMOND MANAGEMENT
 
     private fun diamondManagement() {
         showScreen("DIAMOND MANAGEMENT")
@@ -614,7 +628,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    // DIAMOND LEADERBOARD - ALL MEMBERS
+    // DIAMOND LEADERBOARD
 
     private fun diamondLeaderboard() {
         showScreen("DIAMOND LEADERBOARD")
@@ -770,176 +784,4 @@ class MainActivity : Activity() {
         val record = listOf(
             System.currentTimeMillis().toString(),
             mobile,
-            today,
-            method,
-            name
-        ).joinToString("|")
-
-        saveAttendance(attendance() + record)
-        msg("Attendance marked successfully!")
-    }
-
-    // QR SCANNER
-
-    private fun scanGymQr() {
-        if (currentMember.isEmpty()) {
-            msg("Please login first")
-            return
-        }
-
-        try {
-            val scanner =
-                GmsBarcodeScanning.getClient(this@MainActivity)
-
-            scanner.startScan()
-                .addOnSuccessListener { barcode ->
-                    if (barcode.rawValue == GYM_QR) {
-                        markQrAttendance()
-                    } else {
-                        msg("Invalid Gym QR Code")
-                    }
-                }
-                .addOnCanceledListener {
-                    msg("QR scan cancelled")
-                }
-                .addOnFailureListener {
-                    msg("Scanner error: ${it.message}")
-                }
-
-        } catch (e: Exception) {
-            msg("Scanner could not start: ${e.message}")
-        }
-    }
-
-    // QR ATTENDANCE
-
-    private fun markQrAttendance() {
-        val member = members().find {
-            it[1] == currentMember
-        }
-
-        if (member == null) {
-            msg("Member nahi mila")
-            return
-        }
-
-        markAttendance(
-            currentMember,
-            member[2],
-            "QR"
-        )
-    }
-
-    // MANUAL ATTENDANCE - OWNER
-
-    private fun manualAttendance() {
-        showScreen("MANUAL ATTENDANCE")
-
-        val mobile = field("Member mobile number", true)
-
-        button("MARK ATTENDANCE") {
-            val number = mobile.text.toString().trim()
-
-            val member = members().find {
-                it[1] == number
-            }
-
-            if (member == null) {
-                msg("Member nahi mila")
-            } else {
-                markAttendance(
-                    member[1],
-                    member[2],
-                    "MANUAL"
-                )
-            }
-        }
-
-        button("BACK") { ownerDashboard() }
-    }
-
-    // ATTENDANCE HISTORY - OWNER
-
-    private fun history() {
-        showScreen("ATTENDANCE HISTORY")
-
-        val records = attendance().asReversed()
-
-        if (records.isEmpty()) {
-            root.addView(title("No attendance records"))
-        }
-
-        records.forEach { record ->
-            val p = record.split("|")
-
-            if (p.size >= 5) {
-                val time = SimpleDateFormat(
-                    "dd-MM-yyyy hh:mm a",
-                    Locale.US
-                ).format(
-                    Date(p[0].toLongOrNull() ?: 0L)
-                )
-
-                root.addView(
-                    title(
-                        "${p[4]}\n${p[1]}" +
-                        "\nDate: ${p[2]}" +
-                        "\nTime: $time" +
-                        "\nMethod: ${p[3]}"
-                    )
-                )
-            }
-        }
-
-        button("BACK") { ownerDashboard() }
-    }
-
-    // MEMBER ATTENDANCE
-
-    private fun showMyAttendance(name: String) {
-        showScreen("MY ATTENDANCE")
-
-        val records = attendance().filter {
-            val p = it.split("|")
-            p.size >= 5 && p[1] == currentMember
-        }.asReversed()
-
-        if (records.isEmpty()) {
-            root.addView(title("No attendance yet"))
-        }
-
-        records.forEach {
-            val p = it.split("|")
-
-            if (p.size >= 5) {
-                root.addView(
-                    title(
-                        "${p[2]}\n${p[3]} Attendance"
-                    )
-                )
-            }
-        }
-
-        button("BACK") {
-            memberDashboard(name)
-        }
-    }
-
-    // QR INFORMATION
-
-    private fun qrInfo() {
-        showScreen("GYM QR ATTENDANCE")
-
-        root.addView(
-            title(
-                "Create a QR code with this exact text:"
-            )
-        )
-
-        root.addView(
-            title(GYM_QR)
-        )
-
-        button("BACK") { ownerDashboard() }
-    }
-}
+            
