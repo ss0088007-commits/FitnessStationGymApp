@@ -40,7 +40,6 @@ class MainActivity : Activity() {
     private val gold = Color.rgb(255, 205, 65)
 
     private lateinit var root: LinearLayout
-    private var currentMember = ""
 
     companion object {
         private const val GYM_QR = "FITNESS_STATION_GYM_CHECKIN"
@@ -70,10 +69,7 @@ class MainActivity : Activity() {
             setTextColor(green)
         }
 
-        root.addView(
-            logo,
-            LinearLayout.LayoutParams(-1, 150)
-        )
+        root.addView(logo, LinearLayout.LayoutParams(-1, 150))
 
         val name = TextView(this).apply {
             text = "FITNESS STATION GYM"
@@ -337,6 +333,8 @@ class MainActivity : Activity() {
         }
     }
 
+    // OWNER LOGIN SCREEN - NO MEMBER LOGIN
+
     private fun loginScreen() {
         showScreen("")
 
@@ -357,11 +355,8 @@ class MainActivity : Activity() {
             }
         }
 
-        button("👤 MEMBER LOGIN") {
-            memberLogin()
-        }
-
         addInfo("PREMIUM FITNESS EXPERIENCE")
+        addInfo("👑 OWNER CONTROLLED GYM MANAGEMENT")
     }
 
     private fun ownerLoginScreen() {
@@ -372,7 +367,6 @@ class MainActivity : Activity() {
             if (hash(pin.text.toString()) ==
                 prefs.getString("owner_pin", "")
             ) {
-                currentMember = ""
                 ownerDashboard()
             } else {
                 msg("Wrong PIN")
@@ -439,7 +433,7 @@ class MainActivity : Activity() {
         }
 
         button("📷 SCAN QR ATTENDANCE") {
-            scanQr("")
+            scanQr()
         }
 
         button("📊 ATTENDANCE HISTORY") { history() }
@@ -456,7 +450,6 @@ class MainActivity : Activity() {
         button("♻️ RESTORE DATA") { restoreBackup() }
 
         button("🚪 LOGOUT") {
-            currentMember = ""
             loginScreen()
         }
     }
@@ -500,7 +493,6 @@ class MainActivity : Activity() {
                 "0"
             )
 
-            // FIXED KOTLIN TYPE MISMATCH
             saveMembers(members() + listOf(record.toList()))
 
             msg("Member saved successfully")
@@ -789,91 +781,7 @@ class MainActivity : Activity() {
         }
 
         button("BACK") {
-            if (currentMember.isNotEmpty()) {
-                val member = members().find {
-                    it[1] == currentMember
-                }
-
-                if (member != null) {
-                    memberDashboard(member[2])
-                } else {
-                    loginScreen()
-                }
-            } else {
-                ownerDashboard()
-            }
-        }
-    }
-
-    // MEMBER LOGIN
-
-    private fun memberLogin() {
-        showScreen("MEMBER LOGIN")
-        val mobile = field("Registered mobile number", true)
-
-        button("LOGIN") {
-            val number = mobile.text.toString().trim()
-            val member = members().find { it[1] == number }
-
-            if (number.length != 10 || member == null) {
-                msg("Member nahi mila")
-            } else {
-                currentMember = number
-                memberDashboard(member[2])
-            }
-        }
-
-        button("BACK") { loginScreen() }
-    }
-
-    // MEMBER DASHBOARD
-
-    private fun memberDashboard(name: String) {
-        val member = members().find {
-            it[1] == currentMember
-        }
-
-        if (member == null) {
-            currentMember = ""
-            loginScreen()
-            return
-        }
-
-        showScreen("")
-
-        addInfo("🏆 FITNESS STATION GYM")
-        addInfo("WELCOME ${name.uppercase()}")
-        addInfo("💎 ${member[6]} DIAMONDS")
-        addInfo("📅 MEMBERSHIP: ${member[3]}")
-        addInfo("💰 PAYMENT: ${member[5]}")
-
-        button("💎 DIAMOND LEADERBOARD") {
-            diamondLeaderboard()
-        }
-
-        button("📷 SCAN QR ATTENDANCE") {
-            scanQr(currentMember)
-        }
-
-        button("📋 MY ATTENDANCE HISTORY") {
-            memberHistory()
-        }
-
-        button("📆 MY ATTENDANCE CALENDAR") {
-            attendanceCalendar()
-        }
-
-        button("🏋️ WORKOUT LIBRARY") {
-            workoutLibrary()
-        }
-
-        button("🎵 YOUTUBE MUSIC") {
-            youtubeMusic()
-        }
-
-        button("🚪 LOGOUT") {
-            currentMember = ""
-            loginScreen()
+            ownerDashboard()
         }
     }
 
@@ -931,6 +839,8 @@ class MainActivity : Activity() {
         msg("Attendance marked successfully!")
     }
 
+    // MANUAL ATTENDANCE
+
     private fun manualAttendance() {
         showScreen("MANUAL ATTENDANCE")
         val mobile = field("Member mobile number", true)
@@ -950,7 +860,9 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    private fun scanQr(memberMobile: String) {
+    // QR ATTENDANCE - OWNER SCANS AND ENTERS MEMBER NUMBER
+
+    private fun scanQr() {
         GmsBarcodeScanning.getClient(this)
             .startScan()
             .addOnSuccessListener { barcode ->
@@ -959,42 +871,33 @@ class MainActivity : Activity() {
                     return@addOnSuccessListener
                 }
 
-                if (memberMobile.isNotEmpty()) {
-                    markAttendance(memberMobile, "QR")
-
-                    val member = members().find {
-                        it[1] == memberMobile
-                    }
-
-                    if (member != null) {
-                        memberDashboard(member[2])
-                    }
-                } else {
-                    val input = EditText(this).apply {
-                        hint = "Member mobile number"
-                        inputType = InputType.TYPE_CLASS_NUMBER
-                    }
-
-                    AlertDialog.Builder(this)
-                        .setTitle("QR Verified")
-                        .setView(input)
-                        .setNegativeButton("CANCEL", null)
-                        .setPositiveButton("MARK") { _, _ ->
-                            val number = input.text.toString().trim()
-
-                            if (number.length == 10) {
-                                markAttendance(number, "QR")
-                            } else {
-                                msg("Invalid mobile number")
-                            }
-                        }
-                        .show()
+                val input = EditText(this).apply {
+                    hint = "Member mobile number"
+                    inputType = InputType.TYPE_CLASS_NUMBER
                 }
+
+                AlertDialog.Builder(this)
+                    .setTitle("QR Verified")
+                    .setMessage("Enter member mobile number")
+                    .setView(input)
+                    .setNegativeButton("CANCEL", null)
+                    .setPositiveButton("MARK") { _, _ ->
+                        val number = input.text.toString().trim()
+
+                        if (number.length == 10) {
+                            markAttendance(number, "QR")
+                        } else {
+                            msg("Invalid mobile number")
+                        }
+                    }
+                    .show()
             }
             .addOnFailureListener {
                 msg("QR scanning failed: ${it.message}")
             }
     }
+
+    // ATTENDANCE HISTORY
 
     private fun history() {
         showScreen("ATTENDANCE HISTORY")
@@ -1020,41 +923,7 @@ class MainActivity : Activity() {
         button("BACK") { ownerDashboard() }
     }
 
-    private fun memberHistory() {
-        showScreen("MY ATTENDANCE")
-
-        val records = attendance()
-            .filter {
-                it.size >= 4 && it[1] == currentMember
-            }
-            .sortedByDescending {
-                it[0].toLongOrNull() ?: 0L
-            }
-
-        if (records.isEmpty()) addInfo("No attendance found")
-
-        records.forEach {
-            val date = SimpleDateFormat(
-                "dd-MM-yyyy hh:mm a", Locale.getDefault()
-            ).format(Date(it[0].toLongOrNull() ?: 0L))
-
-            addInfo("$date\n${it[3]}")
-        }
-
-        button("BACK") {
-            val member = members().find {
-                it[1] == currentMember
-            }
-
-            if (member != null) {
-                memberDashboard(member[2])
-            } else {
-                loginScreen()
-            }
-        }
-    }
-
-    // ATTENDANCE CALENDAR
+    // ATTENDANCE CALENDAR - ALL MEMBERS
 
     private fun attendanceCalendar() {
         showScreen("ATTENDANCE CALENDAR")
@@ -1074,7 +943,6 @@ class MainActivity : Activity() {
 
             val records = attendance().filter {
                 it.size >= 4 &&
-                (currentMember.isEmpty() || it[1] == currentMember) &&
                 SimpleDateFormat(
                     "yyyyMMdd", Locale.US
                 ).format(Date(it[0].toLongOrNull() ?: 0L)) == key
@@ -1101,19 +969,7 @@ class MainActivity : Activity() {
         )
 
         button("BACK") {
-            if (currentMember.isNotEmpty()) {
-                val m = members().find {
-                    it[1] == currentMember
-                }
-
-                if (m != null) {
-                    memberDashboard(m[2])
-                } else {
-                    loginScreen()
-                }
-            } else {
-                ownerDashboard()
-            }
+            ownerDashboard()
         }
     }
 
@@ -1158,19 +1014,7 @@ class MainActivity : Activity() {
         )
 
         button("BACK") {
-            if (currentMember.isNotEmpty()) {
-                val m = members().find {
-                    it[1] == currentMember
-                }
-
-                if (m != null) {
-                    memberDashboard(m[2])
-                } else {
-                    loginScreen()
-                }
-            } else {
-                ownerDashboard()
-            }
+            ownerDashboard()
         }
     }
 
@@ -1294,7 +1138,7 @@ class MainActivity : Activity() {
         addInfo("GYM QR TEXT\n\n$GYM_QR")
 
         button("SCAN QR") {
-            scanQr("")
+            scanQr()
         }
 
         button("BACK") {
@@ -1417,7 +1261,6 @@ class MainActivity : Activity() {
 
             editor.apply()
 
-            currentMember = ""
             msg("Restore successful")
             loginScreen()
 
